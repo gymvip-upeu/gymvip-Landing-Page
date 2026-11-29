@@ -186,7 +186,7 @@ const adminPortalUrl = import.meta.env.PUBLIC_ADMIN_PORTAL_URL || 'https://gymvi
       requestedPlanCode: String(data.get('requestedPlanCode') || 'PRO'),
       message: String(data.get('message') || '').trim(),
       legalAccepted: data.get('legalAccepted') === 'on',
-      legalVersion: 'v2.0-2026',
+      legalVersion: 'v2.1-2026-11-29',
     };
 
     submitBtn.disabled = true;
