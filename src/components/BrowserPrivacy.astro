@@ -42,11 +42,15 @@
       status.textContent = 'Este navegador o conexión no permite solicitar notificaciones.';
       return;
     }
-    const permission = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
-    status.textContent = permission === 'granted'
-      ? 'Permiso concedido. Puedes revocarlo en la configuración del sitio. La entrega push requiere el servicio configurado.'
-      : permission === 'denied' ? 'Permiso bloqueado. Puedes cambiarlo en la configuración del sitio.'
-      : 'Puedes decidir más adelante.';
+    try {
+      const permission = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
+      status.textContent = permission === 'granted'
+        ? 'Permiso concedido. Puedes revocarlo en la configuración del sitio. La entrega push requiere el servicio configurado.'
+        : permission === 'denied' ? 'Permiso bloqueado. Puedes cambiarlo en la configuración del sitio.'
+        : 'Puedes decidir más adelante.';
+    } catch {
+      status.textContent = 'No se pudo solicitar el permiso. Puedes revisar las notificaciones en la configuración de este sitio.';
+    }
   });
 </script>
 <style>
