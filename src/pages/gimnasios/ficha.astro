@@ -25,6 +25,7 @@ const apiBase = import.meta.env.PUBLIC_API_BASE_URL || 'https://gymvip-backend.o
 </BaseLayout>
 
 <script>
+  import { publicImageUrl, readPublicServices } from '../../core/models/PublicProfileContent';
   type PublicGym = {
     name: string;
     headline?: string;
@@ -34,6 +35,8 @@ const apiBase = import.meta.env.PUBLIC_API_BASE_URL || 'https://gymvip-backend.o
     contactWhatsapp?: string;
     instagramHandle?: string;
     websiteUrl?: string;
+    servicesJson?: unknown;
+    locationReference?: string;
     amenitiesJson?: unknown;
     scheduleJson?: unknown;
     galleryUrlsJson?: unknown;
@@ -112,15 +115,24 @@ const apiBase = import.meta.env.PUBLIC_API_BASE_URL || 'https://gymvip-backend.o
           contacts.append(link);
         }
       }
-      const services = readJson(gym.amenitiesJson);
-      section('services', Array.isArray(services) ? services.filter((item) => typeof item === 'string').map((item) => element('li', item)) : []);
+      if (gym.locationReference) article.querySelector<HTMLElement>('[data-summary]')!.append(element('span', ' · Cómo llegar: ' + gym.locationReference));
+      section('services', readPublicServices(gym.servicesJson, gym.amenitiesJson).map(service => {
+        const card = element('li', ''); card.className = 'detail-card';
+        const image = publicImageUrl(service.imageUrl, root.dataset.apiBase!);
+        if (image) { const photo=document.createElement('img'); photo.alt=service.title; photo.loading='lazy'; safePhoto(image,photo); card.append(photo); }
+        card.append(element('h3',service.title));
+        if (service.description) card.append(element('p',service.description));
+        const video=httpsUrl(service.videoUrl);
+        if (video) { const link=document.createElement('a'); link.href=video;link.textContent='Ver video de referencia';link.target='_blank';link.rel='noopener noreferrer';card.append(link); }
+        return card;
+      }));
       const hours = readJson(gym.scheduleJson);
       section('hours', hours && typeof hours === 'object' ? Object.entries(labels).flatMap(([day, label]) => {
         const value = (hours as Record<string, unknown>)[day];
         return typeof value === 'string' && value ? [element('li', label + ' · ' + value)] : [];
       }) : []);
       const gallery = readJson(gym.galleryUrlsJson);
-      const photos = Array.isArray(gallery) ? gallery.map(httpsUrl).filter((url): url is string => Boolean(url)) : [];
+      const photos = Array.isArray(gallery) ? gallery.map(value => publicImageUrl(value, root.dataset.apiBase!)).filter((url): url is string => Boolean(url)) : [];
       if (photos[0]) safePhoto(photos[0], article.querySelector<HTMLImageElement>('[data-cover]')!);
       section('photos', photos.slice(1).map((url) => {
         const photo = document.createElement('img');
@@ -161,8 +173,9 @@ const apiBase = import.meta.env.PUBLIC_API_BASE_URL || 'https://gymvip-backend.o
   section { margin-top: 2rem; }
   h2 { margin-bottom: .75rem; }
   img { width: 100%; max-height: 24rem; object-fit: cover; border-radius: 1rem; }
-  [data-section="photos"] [data-items], [data-section="branches"] [data-items], [data-section="reviews"] [data-items] {
+  [data-section="services"] [data-items], [data-section="photos"] [data-items], [data-section="branches"] [data-items], [data-section="reviews"] [data-items] {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem;
   }
+  [data-section="services"] ul { padding: 0; list-style: none; }
   :global(.detail-card) { padding: 1rem; }
 </style>
