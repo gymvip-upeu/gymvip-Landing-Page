@@ -16,10 +16,6 @@ export interface AccountDeletionResult {
 
 export class AccountDeletionValidator {
   static validate(input: AccountDeletionInput): { valid: boolean; error?: string } {
-    if (!input.documentNumber || input.documentNumber.trim().length < 8) {
-      return { valid: false, error: 'Ingrese un número de documento válido (DNI de al menos 8 dígitos).' };
-    }
-
     if (!input.fullName || input.fullName.trim().length < 3) {
       return { valid: false, error: 'Ingrese sus nombres y apellidos completos.' };
     }
@@ -30,14 +26,10 @@ export class AccountDeletionValidator {
     }
 
     if (!input.consent) {
-      return { valid: false, error: 'Debe otorgar el consentimiento y confirmación de supresión de datos conforme a ley.' };
+      return { valid: false, error: 'Debe confirmar su consentimiento para revisar la solicitud.' };
     }
 
     return { valid: true };
   }
 
-  static generateTrackingCode(year: number = new Date().getFullYear()): string {
-    const randomDigits = Math.floor(100000 + Math.random() * 900000);
-    return `GYM-DEL-${year}-${randomDigits}`;
-  }
 }

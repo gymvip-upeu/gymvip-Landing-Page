@@ -5,16 +5,16 @@ import AccountDeletionForm from '../components/AccountDeletionForm.astro';
 
 <BaseLayout
   title="Solicitud de Eliminación de Cuenta y Datos (ARCO)"
-  description="Procedimiento formal de supresión de cuenta, revocación de credenciales y cancelación de datos personales conforme a la Ley N° 29733 de Protección de Datos Personales."
+  description="Solicita la revisión de tus datos en GYM VIP con una constancia de recepción y verificación de identidad."
   canonicalPath="/eliminar-cuenta"
 >
   <div class="deletion-page-wrapper">
     <div class="container deletion-container">
       <header class="deletion-header">
-        <span class="badge">Derechos ARCO — Ley N° 29733</span>
+        
         <h1 class="page-title">Solicitud de Eliminación de Cuenta y Datos</h1>
         <p class="page-subtitle">
-          Tramita la supresión de tu cuenta en la app móvil y la cancelación de tus datos personales conforme a la legislación peruana.
+          Solicita la revisión de los datos tratados por la plataforma. La recepción no elimina tu cuenta ni cancela tu membresía.
         </p>
       </header>
 
@@ -23,7 +23,7 @@ import AccountDeletionForm from '../components/AccountDeletionForm.astro';
         <div class="card form-card">
           <h2 class="section-heading">Formulario de Solicitud en Línea</h2>
           <p class="section-lead">
-            Completa los datos con los que te registraste en recepción o en la aplicación móvil para generar tu código de seguimiento auditado.
+            Indica tu nombre y correo de contacto para registrar una solicitud. Si se refiere a tu gimnasio, incluye su nombre en el motivo.
           </p>
           <AccountDeletionForm />
         </div>
@@ -31,36 +31,36 @@ import AccountDeletionForm from '../components/AccountDeletionForm.astro';
         <!-- Columna de Explicación del Procedimiento y Plazos -->
         <div class="info-column">
           <div class="card procedure-card">
-            <h2 class="section-heading">Procedimiento y Plazos Legales</h2>
+            <h2 class="section-heading">Cómo se atiende la solicitud</h2>
 
             <div class="procedure-step">
               <div class="step-badge">Paso 1</div>
               <div class="step-content">
                 <h3>Recepción y Validación</h3>
-                <p>Verificamos que el documento y correo ingresados coincidan con el registro activo de la base de datos de socios o usuarios.</p>
+                <p>Conserva la constancia que devuelve el servidor. No se comprueba públicamente si existe una cuenta con ese correo.</p>
               </div>
             </div>
 
             <div class="procedure-step">
               <div class="step-badge">Paso 2</div>
               <div class="step-content">
-                <h3>Revocación Inmediata de Accesos</h3>
-                <p>Se invalidan de forma inmediata las sesiones activas en la aplicación móvil y el código QR de acceso a torniquetes pasa a estado INACTIVO / BLOQUEADO.</p>
+                <h3>Verificación de identidad</h3>
+                <p>El equipo revisará la solicitud y verificará tu identidad por un canal seguro antes de actuar. No incluyas documentos ni contraseñas en este formulario.</p>
               </div>
             </div>
 
             <div class="procedure-step">
               <div class="step-badge">Paso 3</div>
               <div class="step-content">
-                <h3>Supresión y Anonimización</h3>
-                <p>Los datos de contacto y consentimientos son disociados o eliminados en un plazo máximo de 10 días hábiles, preservando únicamente registros contables exigidos por SUNAT sin datos de telemetría.</p>
+                <h3>Respuesta y seguimiento</h3>
+                <p>La respuesta indicará las acciones realizadas y los datos que deban conservarse. Esta constancia no confirma una eliminación ni una revocación de sesiones.</p>
               </div>
             </div>
 
             <div class="alternative-channel">
-              <h4>Canal Alternativo Presencial</h4>
+              <h4>Datos gestionados por tu gimnasio</h4>
               <p>
-                También puedes presentar tu solicitud de cancelación de forma presencial en el mostrador de recepción en Juliaca exhibiendo tu documento de identidad original.
+                Si tu solicitud se refiere a información que gestiona directamente tu gimnasio, consulta también sus canales de atención y privacidad.
               </p>
             </div>
           </div>
