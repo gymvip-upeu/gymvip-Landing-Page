@@ -7,25 +7,11 @@
     <div id="form-error" class="alert alert-error" style="display: none;" role="alert"></div>
 
     <div class="form-group">
-      <label for="docNumber" class="form-label">Número de Documento (DNI o Carnet de Extranjería) *</label>
-      <input 
-        type="text" 
-        id="docNumber" 
-        name="docNumber" 
-        class="form-control" 
-        required 
-        placeholder="Ej. 70123456" 
-        maxlength="15"
-        autocomplete="off"
-      />
-    </div>
-
-    <div class="form-group">
       <label for="fullName" class="form-label">Nombres y Apellidos Completos *</label>
       <input 
         type="text" 
         id="fullName" 
-        name="fullName" 
+        name="fullName" maxlength="160" 
         class="form-control" 
         required 
         placeholder="Ej. Juan Pérez Mendoza"
@@ -34,36 +20,24 @@
     </div>
 
     <div class="form-group">
-      <label for="email" class="form-label">Correo Electrónico Registrado en GYM VIP *</label>
+      <label for="email" class="form-label">Correo de contacto *</label>
       <input 
         type="email" 
         id="email" 
-        name="email" 
+        name="email" maxlength="254" 
         class="form-control" 
         required 
         placeholder="ejemplo@correo.com"
         autocomplete="email"
       />
-      <small class="form-help">Utilizado para enviar la confirmación y el código de seguimiento.</small>
-    </div>
-
-    <div class="form-group">
-      <label for="phone" class="form-label">Teléfono / WhatsApp de Contacto (Opcional)</label>
-      <input 
-        type="tel" 
-        id="phone" 
-        name="phone" 
-        class="form-control" 
-        placeholder="Ej. +51 987 654 321"
-        autocomplete="tel"
-      />
+      <small class="form-help">Usaremos este correo para verificar tu identidad y responder. El código se mostrará al registrar la solicitud.</small>
     </div>
 
     <div class="form-group">
       <label for="reason" class="form-label">Motivo de la Solicitud (Opcional)</label>
       <textarea 
         id="reason" 
-        name="reason" 
+        name="reason" maxlength="2000" 
         class="form-control" 
         placeholder="Indique brevemente el motivo de su solicitud para auditoría de calidad de servicio."
       ></textarea>
@@ -72,7 +46,7 @@
     <div class="form-group consent-group">
       <input type="checkbox" id="consent" name="consent" required class="form-checkbox" />
       <label for="consent" class="consent-label">
-        Entiendo que esta acción es irreversible y autorizo a VIP CENTER FIT a proceder con la desactivación de mi cuenta y la supresión/disociación de mis datos personales en un plazo máximo de hasta 10 días hábiles conforme a la Ley N° 29733.
+        Solicito la revisión de mis datos en GYM VIP. Entiendo que primero se verificará mi identidad y que enviar este formulario no elimina la cuenta ni cancela mi membresía.
       </label>
     </div>
 
@@ -82,21 +56,20 @@
     </button>
   </form>
 
-  <div id="success-panel" class="alert alert-success success-card" style="display: none;">
+  <div id="success-panel" class="alert alert-success success-card" style="display: none;" role="status" tabindex="-1">
     <div class="success-header">
-      <span class="success-badge">✅ Solicitud Registrada</span>
-      <h3>Requerimiento Ingresado en Auditoría</h3>
+      <span class="success-badge">Solicitud recibida</span>
+      <h3>Conserva tu constancia</h3>
     </div>
     <p>
       Su solicitud de derechos ARCO ha sido registrada con el código de seguimiento único:
     </p>
     <div class="tracking-display">
-      <code id="tracking-result">GYM-DEL-2026-XXXXXX</code>
+      <code id="tracking-result"></code>
     </div>
     <div class="tracking-details">
-      <p><strong>Plazo legal de atención:</strong> Máximo 10 días hábiles conforme a la Ley N° 29733.</p>
-      <p><strong>Efectos inmediatos:</strong> Se procede a invalidar el acceso mediante código QR dinámico a torniquetes.</p>
-      <p><strong>Confirmación:</strong> Conserve este código de seguimiento. Si tiene consultas adicionales, puede escribir a <a href="mailto:soporte@gymvip.pe" style="color: var(--gold-primary);">soporte@gymvip.pe</a> indicando su código.</p>
+      <p>Tu solicitud está pendiente de verificación de identidad. El equipo de GYM VIP se comunicará contigo por el correo indicado.</p>
+      <p>Esta constancia no confirma una eliminación. No envíes documentos, contraseñas ni datos de pago en el motivo.</p>
     </div>
     <button type="button" id="reset-btn" class="btn btn-secondary" style="margin-top: 20px;">
       Registrar otra consulta
@@ -106,7 +79,7 @@
 
 <script>
   import { SubmitAccountDeletionUseCase } from '../core/usecases/SubmitAccountDeletionUseCase';
-  import { LocalAccountDeletionAdapter } from '../core/adapters/LocalAccountDeletionAdapter';
+  import { HttpAccountDeletionAdapter } from '../core/adapters/HttpAccountDeletionAdapter';
 
   const form = document.getElementById('deletion-form') as HTMLFormElement | null;
   const errorBox = document.getElementById('form-error');
@@ -118,17 +91,15 @@
   const resetBtn = document.getElementById('reset-btn');
 
   if (form && errorBox && successPanel && trackingResult && submitBtn && btnText && btnLoading) {
-    const adapter = new LocalAccountDeletionAdapter();
+    const adapter = new HttpAccountDeletionAdapter(import.meta.env.PUBLIC_API_BASE_URL || 'https://gymvip-backend.onrender.com');
     const useCase = new SubmitAccountDeletionUseCase(adapter);
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       errorBox.style.display = 'none';
 
-      const docNumber = (document.getElementById('docNumber') as HTMLInputElement)?.value || '';
       const fullName = (document.getElementById('fullName') as HTMLInputElement)?.value || '';
       const email = (document.getElementById('email') as HTMLInputElement)?.value || '';
-      const phone = (document.getElementById('phone') as HTMLInputElement)?.value || '';
       const reason = (document.getElementById('reason') as HTMLTextAreaElement)?.value || '';
       const consent = (document.getElementById('consent') as HTMLInputElement)?.checked || false;
 
@@ -138,10 +109,9 @@
 
       try {
         const result = await useCase.execute({
-          documentNumber: docNumber,
+          documentNumber: '',
           fullName,
           email,
-          phone,
           reason,
           consent
         });
@@ -150,6 +120,7 @@
           trackingResult.textContent = result.trackingCode;
           form.style.display = 'none';
           successPanel.style.display = 'block';
+          successPanel.focus();
         } else {
           errorBox.textContent = result.errorMessage || 'Ocurrió un error al procesar la solicitud.';
           errorBox.style.display = 'block';

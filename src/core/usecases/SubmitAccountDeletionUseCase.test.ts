@@ -1,11 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { SubmitAccountDeletionUseCase } from './SubmitAccountDeletionUseCase.js';
-import { LocalAccountDeletionAdapter } from '../adapters/LocalAccountDeletionAdapter.js';
+import { HttpAccountDeletionAdapter } from '../adapters/HttpAccountDeletionAdapter.js';
 
 describe('SubmitAccountDeletionUseCase', () => {
   it('successfully processes valid ARCO request and returns tracking code', async () => {
-    const adapter = new LocalAccountDeletionAdapter();
+    const adapter = new HttpAccountDeletionAdapter('https://api.example.test',async()=>new Response(JSON.stringify({trackingCode:'8a782a0b-934c-4f02-a45f-3445be6608f4',status:'RECEIVED'}),{status:201}));
     const useCase = new SubmitAccountDeletionUseCase(adapter);
 
     const result = await useCase.execute({
@@ -16,11 +16,11 @@ describe('SubmitAccountDeletionUseCase', () => {
     });
 
     assert.strictEqual(result.success, true);
-    assert.match(result.trackingCode || '', /^GYM-DEL-\d{4}-\d{6}$/);
+    assert.match(result.trackingCode || '', /^[0-9a-f-]{36}$/);
   });
 
   it('fails when consent is missing', async () => {
-    const adapter = new LocalAccountDeletionAdapter();
+    const adapter = new HttpAccountDeletionAdapter('https://api.example.test',async()=>new Response(JSON.stringify({trackingCode:'8a782a0b-934c-4f02-a45f-3445be6608f4',status:'RECEIVED'}),{status:201}));
     const useCase = new SubmitAccountDeletionUseCase(adapter);
 
     const result = await useCase.execute({
