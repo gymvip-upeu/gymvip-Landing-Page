@@ -18,7 +18,7 @@ const canonicalDownloadUrl = new URL('/descargar', Astro.site).toString();
   <div class="download-page-wrapper">
     <div class="container download-container">
       <header class="download-header">
-        <span class="badge">Aplicación Oficial</span>
+        <span class="badge">Versión de pruebas firmada</span>
         <h1 class="page-title">GYM VIP para Android</h1>
         <p class="page-subtitle">
           Lleva tu entrenamiento, credenciales de acceso y membresía en tu smartphone con conexión segura a nuestro backend de producción.
@@ -34,7 +34,7 @@ const canonicalDownloadUrl = new URL('/descargar', Astro.site).toString();
               <h2 class="app-name">GYM VIP Mobile</h2>
               <p class="app-version">Versión {release.version} ({release.releaseTag})</p>
               <span class={`status-pill ${release.isAvailable ? 'status-available' : 'status-coming-soon'}`}>
-                {release.isAvailable ? 'Paquete oficial disponible' : 'Descarga aún no disponible'}
+                {release.isAvailable ? 'Versión de pruebas disponible' : 'Descarga aún no disponible'}
               </span>
             </div>
           </div>
@@ -74,7 +74,7 @@ const canonicalDownloadUrl = new URL('/descargar', Astro.site).toString();
 
           <!-- Metadatos de Seguridad e Integridad -->
           <div class="security-metadata-box">
-            <h3 class="box-title">Ficha Técnica del Paquete de Producción</h3>
+            <h3 class="box-title">Ficha técnica de la versión de pruebas</h3>
             <dl class="metadata-grid">
               <div class="meta-row">
                 <dt>Plataforma Objetivo:</dt>
@@ -168,22 +168,37 @@ const canonicalDownloadUrl = new URL('/descargar', Astro.site).toString();
 
   .download-main-grid {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 32px;
   }
 
   @media (min-width: 900px) {
     .download-main-grid {
-      grid-template-columns: 1.4fr 1fr;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
     }
   }
 
   .download-card {
+    min-width: 0;
     background: var(--bg-card);
     padding: 32px;
     display: flex;
     flex-direction: column;
     gap: 28px;
+  }
+
+  .app-info-header > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .btn-download {
+    white-space: normal;
+    min-width: 0;
+  }
+
+  @media (max-width: 599px) {
+    .download-card { padding: 20px; }
   }
 
   .app-info-header {
