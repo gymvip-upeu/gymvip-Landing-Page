@@ -18,7 +18,7 @@ const canonicalDownloadUrl = new URL('/descargar', Astro.site).toString();
   <div class="download-page-wrapper">
     <div class="container download-container">
       <header class="download-header">
-        <span class="badge">Aplicación Oficial</span>
+        <span class="badge">Versión de pruebas firmada</span>
         <h1 class="page-title">GYM VIP para Android</h1>
         <p class="page-subtitle">
           Lleva tu entrenamiento, credenciales de acceso y membresía en tu smartphone con conexión segura a nuestro backend de producción.
@@ -29,12 +29,12 @@ const canonicalDownloadUrl = new URL('/descargar', Astro.site).toString();
         <!-- Tarjeta de Descarga y Estado -->
         <div class="card download-card">
           <div class="app-info-header">
-            <div class="app-icon" aria-hidden="true">🏋️</div>
+            <div class="app-icon" aria-hidden="true"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="3" /><path d="M10 5h4M11 19h2" /></svg></div>
             <div>
               <h2 class="app-name">GYM VIP Mobile</h2>
               <p class="app-version">Versión {release.version} ({release.releaseTag})</p>
               <span class={`status-pill ${release.isAvailable ? 'status-available' : 'status-coming-soon'}`}>
-                {release.isAvailable ? 'Paquete oficial disponible' : 'Descarga aún no disponible'}
+                {release.isAvailable ? 'Versión de pruebas disponible' : 'Descarga aún no disponible'}
               </span>
             </div>
           </div>
@@ -53,7 +53,7 @@ const canonicalDownloadUrl = new URL('/descargar', Astro.site).toString();
                     <polyline points="7 10 12 15 17 10"></polyline>
                     <line x1="12" y1="15" x2="12" y2="3"></line>
                   </svg>
-                  Descargar APK Oficial ({release.apkSizeFormatted})
+                  Descargar APK ({release.apkSizeFormatted})
                 </a>
                 <p class="direct-link-note">
                   Enlace directo accesible: <a href={release.downloadUrl}>{release.apkName}</a>
@@ -74,7 +74,7 @@ const canonicalDownloadUrl = new URL('/descargar', Astro.site).toString();
 
           <!-- Metadatos de Seguridad e Integridad -->
           <div class="security-metadata-box">
-            <h3 class="box-title">Ficha Técnica del Paquete de Producción</h3>
+            <h3 class="box-title">Ficha técnica de la versión de pruebas</h3>
             <dl class="metadata-grid">
               <div class="meta-row">
                 <dt>Plataforma Objetivo:</dt>
@@ -130,7 +130,7 @@ const canonicalDownloadUrl = new URL('/descargar', Astro.site).toString();
               ))}
             </ol>
             <div class="install-tip">
-              <strong>Aviso de seguridad Android:</strong> Al tratarse de una descarga directa fuera de Google Play, Android te solicitará autorizar "Permitir desde esta fuente / navegador". Este procedimiento es completamente seguro y estándar para aplicaciones corporativas oficiales.
+              <strong>Aviso de seguridad Android:</strong> Al tratarse de una descarga directa fuera de Google Play, Android te solicitará autorizar "Permitir desde esta fuente / navegador". Verifica el nombre y el checksum del archivo antes de instalarlo. Al terminar, puedes desactivar de nuevo ese permiso.
             </div>
           </div>
         </div>
@@ -168,22 +168,37 @@ const canonicalDownloadUrl = new URL('/descargar', Astro.site).toString();
 
   .download-main-grid {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 32px;
   }
 
   @media (min-width: 900px) {
     .download-main-grid {
-      grid-template-columns: 1.4fr 1fr;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
     }
   }
 
   .download-card {
+    min-width: 0;
     background: var(--bg-card);
     padding: 32px;
     display: flex;
     flex-direction: column;
     gap: 28px;
+  }
+
+  .app-info-header > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .btn-download {
+    white-space: normal;
+    min-width: 0;
+  }
+
+  @media (max-width: 599px) {
+    .download-card { padding: 20px; }
   }
 
   .app-info-header {

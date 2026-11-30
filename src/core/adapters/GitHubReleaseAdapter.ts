@@ -35,7 +35,7 @@ export class GitHubReleaseAdapter implements IReleaseRepository {
   private readonly localUrl = '/downloads/' + OFFICIAL_RELEASE_METADATA.apkName;
 
   constructor(customUrl?: string, private readonly publicDirectory = join(process.cwd(), 'public')) {
-    this.downloadUrl = customUrl || process.env.PUBLIC_APK_DOWNLOAD_URL || this.localUrl;
+    this.downloadUrl = customUrl || process.env.PUBLIC_APK_DOWNLOAD_URL || `https://github.com/gymvip-upeu/gymvip-mobile/releases/download/${OFFICIAL_RELEASE_METADATA.releaseTag}/${OFFICIAL_RELEASE_METADATA.apkName}`;
   }
 
   async getLatestRelease(): Promise<ReleaseInfo> {
