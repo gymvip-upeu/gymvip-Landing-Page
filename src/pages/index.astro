@@ -1,77 +1,189 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Hero from '../components/Hero.astro';
-import Facilities from '../components/Facilities.astro';
-import Memberships from '../components/Memberships.astro';
-import SavingsCalculator from '../components/SavingsCalculator.astro';
-import SedeSection from '../components/SedeSection.astro';
-import MobileAppSection from '../components/MobileAppSection.astro';
-import Benefits from '../components/Benefits.astro';
-import Testimonials from '../components/Testimonials.astro';
-import FaqSection from '../components/FaqSection.astro';
-import CtaSection from '../components/CtaSection.astro';
 import WhatsAppFab from '../components/WhatsAppFab.astro';
-
+import { OFFICIAL_RELEASE_METADATA } from '../core/models/ReleaseInfo';
+const apiBase = import.meta.env.PUBLIC_API_BASE_URL || 'https://gymvip-backend.onrender.com';
+const adminUrl = import.meta.env.PUBLIC_ADMIN_URL || 'https://gymvip-frontend.vercel.app/inicio';
+const release = OFFICIAL_RELEASE_METADATA;
 const structuredData = {
-  '@context': 'https://schema.org',
-  '@type': 'ExerciseGym',
-  'name': 'VIP Center Fit — GYM VIP',
-  'image': 'https://gymvip.vercel.app/images/og-banner.jpg',
-  'description': 'Centro de entrenamiento integral de alta gama en Juliaca, San Román, Puno. Musculación, cardio, spinning, vestidores de primer nivel y control de acceso digital mediante App Móvil.',
-  'address': {
-    '@type': 'PostalAddress',
-    'addressLocality': 'Juliaca',
-    'addressRegion': 'Puno',
-    'addressCountry': 'PE'
-  },
-  'geo': {
-    '@type': 'GeoCoordinates',
-    'latitude': -15.4988,
-    'longitude': -70.1332
-  },
-  'url': 'https://gymvip.vercel.app',
-  'telephone': '+51951000000',
-  'priceRange': 'S/ 120 - S/ 1100',
-  'openingHoursSpecification': [
-    {
-      '@type': 'OpeningHoursSpecification',
-      'dayOfWeek': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
-      'opens': '06:00',
-      'closes': '22:00'
-    },
-    {
-      '@type': 'OpeningHoursSpecification',
-      'dayOfWeek': 'Saturday',
-      'opens': '06:00',
-      'closes': '20:00'
-    },
-    {
-      '@type': 'OpeningHoursSpecification',
-      'dayOfWeek': 'Sunday',
-      'opens': '08:00',
-      'closes': '14:00'
-    }
-  ],
-  'paymentAccepted': 'Cash, Credit Card, Yape, Plin'
+  '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'GYM VIP',
+  applicationCategory: 'BusinessApplication', operatingSystem: 'Web, Android',
+  description: 'Plataforma multiempresa para gestionar y dar seguimiento a gimnasios, con portal administrativo y app Android para socios.',
+  url: new URL('/', Astro.site).href,
 };
+const modules = [
+  { title: 'Tu operación, organizada', description: 'Gestiona empresas y sedes, socios, membresías y asistencia desde el portal administrativo.', items: ['Empresas y sedes', 'Socios y membresías', 'Control de asistencia'] },
+  { title: 'Más claridad para tu equipo', description: 'Consulta la actividad de tu gimnasio y da seguimiento a sus procesos con los módulos de gestión.', items: ['Paneles y reportes', 'Inventario y catálogo', 'Roles del personal'] },
+  { title: 'Una conexión con tus socios', description: 'Acerca la información del gimnasio a sus miembros con la app Android y una ficha pública.', items: ['App para socios', 'Rutinas y seguimiento', 'Perfil público del gimnasio'] },
+];
 ---
-
-<BaseLayout 
-  title="Inicio — Portal Oficial"
-  description="Plataforma tecnológica oficial de VIP Center Fit (GYM VIP). Sede Juliaca, Puno. Control de acceso con QR dinámico, membresías transparentes, salas de musculación y app móvil oficial."
-  canonicalPath="/"
->
+<BaseLayout title="Gestión de gimnasios y app para socios" description="GYM VIP conecta la gestión de tu gimnasio con tus socios. Plataforma multiempresa, portal administrativo, app Android y directorio de gimnasios publicados." canonicalPath="/">
   <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
-
-  <Hero />
-  <Facilities />
-  <Memberships />
-  <SavingsCalculator />
-  <SedeSection />
-  <MobileAppSection />
-  <Benefits />
-  <Testimonials />
-  <FaqSection />
-  <CtaSection />
+  <section class="platform-hero container">
+    <div class="hero-copy">
+      <h1>Tu gimnasio.<br />Tu equipo.<br /><span>Todo conectado.</span></h1>
+      <p>GYM VIP es la plataforma para gestionar y dar seguimiento a tu gimnasio. Organiza tu empresa y sus sedes desde el portal web y conecta a tus socios con la app Android.</p>
+      <div class="actions"><a href="/unete" class="btn btn-primary">Afiliar mi gimnasio <span aria-hidden="true">↗</span></a><a href="/gimnasios" class="btn btn-secondary">Buscar un gimnasio</a></div>
+      <a class="portal-link" href={adminUrl} target="_blank" rel="noopener noreferrer">Ya tengo acceso · Entrar al portal <span aria-hidden="true">↗</span></a>
+    </div>
+    <figure class="connection-map" aria-label="GYM VIP conecta la empresa y sus sedes con el portal administrativo y la app Android para socios">
+      <div class="map-brand"><span class="map-logo">VIP</span><strong>GYM VIP</strong></div>
+      <div class="map-company"><span>Tu empresa</span><p>Una gestión para tus sedes</p></div>
+      <div class="map-branches"><span>Sede principal</span><span>Otras sedes</span></div>
+      <div class="map-channels">
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8M12 17v4" /></svg><strong>Portal web</strong><span>Administración y equipo</span></div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" /><path d="M10 5h4M11 19h2" /></svg><strong>App Android</strong><span>Socios y entrenamiento</span></div>
+      </div><figcaption>Así se conecta tu gimnasio con GYM VIP</figcaption>
+    </figure>
+  </section>
+  <section id="plataforma" class="platform-section container" aria-labelledby="platform-title">
+    <div class="section-intro"><h2 id="platform-title">La gestión acompaña<br />el crecimiento.</h2><p>Desde una sede hasta una empresa con varios gimnasios. Un espacio para la operación diaria y otro para la experiencia de tus socios.</p></div>
+    <div class="module-list">{modules.map(module => <article class="module-row"><h3>{module.title}</h3><p>{module.description}</p><ul>{module.items.map(item => <li>{item}</li>)}</ul></article>)}</div>
+    <p class="module-note">Los módulos y permisos disponibles dependen de la configuración de cada empresa.</p>
+  </section>
+  <section class="journey-section" id="como-empezar" aria-labelledby="journey-title"><div class="container">
+    <h2 id="journey-title">Encuentra tu forma de empezar.</h2><div class="journeys">
+      <article><h3>Administro un gimnasio</h3><p>Solicita la afiliación de tu empresa y da el siguiente paso con tu equipo.</p><ol><li><strong>Envía tu solicitud.</strong> Registra la empresa, sus datos de contacto y tus necesidades.</li><li><strong>Consulta el seguimiento.</strong> Conserva el código para conocer el estado de la revisión.</li><li><strong>Configura tu operación.</strong> Tras la aprobación y el acceso, administra tus sedes desde el portal.</li></ol><a href="/unete" class="btn btn-primary">Solicitar afiliación</a></article>
+      <article><h3>Quiero entrenar</h3><p>Conoce los gimnasios publicados y continúa desde la app para socios.</p><ol><li><strong>Explora el directorio.</strong> Revisa la ficha y las sedes que cada gimnasio ha publicado.</li><li><strong>Descarga GYM VIP.</strong> Instala la app Android oficial y crea tu cuenta o inicia sesión.</li><li><strong>Elige tu gimnasio.</strong> Consulta su oferta y sigue el proceso de inscripción disponible.</li></ol><a href="/gimnasios" class="btn btn-secondary">Encontrar mi gimnasio</a></article>
+    </div></div></section>
+  <section class="directory-section container" data-public-network data-api-base={apiBase} aria-labelledby="network-title">
+    <div class="section-intro"><h2 id="network-title">Gimnasios que puedes conocer.</h2><p>Cada empresa conserva su identidad. Descubre sus sedes y la información que ha elegido publicar en GYM VIP.</p></div>
+    <p class="network-status" role="status" data-network-status>Consultando el directorio público…</p>
+    <dl class="network-counts" data-network-counts hidden><div><dt>Gimnasios publicados</dt><dd data-gym-count></dd></div><div><dt>Sedes publicadas</dt><dd data-branch-count></dd></div></dl>
+    <ul class="network-list" data-network-list></ul>
+    <noscript>Consulta los gimnasios publicados en el directorio con JavaScript activado.</noscript>
+    <div class="directory-actions"><a href="/gimnasios" class="text-link">Ver el directorio completo <span aria-hidden="true">↗</span></a><button type="button" data-network-retry class="retry-button" hidden>Volver a consultar</button></div>
+    <p class="network-note">Los conteos corresponden a perfiles y sedes del directorio público. No representan el total de clientes, socios o suscripciones de la plataforma.</p>
+  </section>
+  <section class="app-section" id="app" aria-labelledby="app-title"><div class="container app-grid">
+    <div class="app-symbol" aria-hidden="true"><svg viewBox="0 0 120 160" fill="none"><rect x="19" y="4" width="82" height="152" rx="16" stroke="currentColor" stroke-width="3" /><path d="M48 16h24M53 144h14" stroke="currentColor" stroke-width="3" stroke-linecap="round" /><text x="60" y="91" text-anchor="middle" fill="currentColor" font-size="25" font-weight="800">VIP</text></svg></div>
+    <div><h2 id="app-title">Tu gimnasio también<br />va contigo.</h2><p>Consulta tu membresía, tus accesos y la información de tu entrenamiento en GYM VIP para Android. Las funciones dependen del gimnasio y de tu cuenta.</p><div class="actions"><a href="/descargar" class="btn btn-primary">Descargar app Android <span aria-hidden="true">↓</span></a></div><p class="release-note">Versión {release.version} · {release.releaseTag} · {release.minAndroid}<br />En la página de descarga puedes verificar el archivo, su firma y su SHA-256.</p></div>
+  </div></section>
+  <section class="faq-section container" id="preguntas" aria-labelledby="faq-title"><h2 id="faq-title">Antes de empezar.</h2><div class="faq-list">
+    <details><summary>¿GYM VIP es un gimnasio?</summary><p>GYM VIP es una plataforma tecnológica para empresas de gimnasios y sus socios. Cada gimnasio gestiona sus sedes, servicios, precios y condiciones.</p></details>
+    <details><summary>¿Cómo se afilia una empresa?</summary><p>Completa la <a href="/unete">solicitud de afiliación</a>. Recibirás un código para consultar su estado. El acceso al portal depende de la revisión y aprobación de la solicitud.</p></details>
+    <details><summary>¿Puedo registrarme como socio desde esta web?</summary><p>Esta web permite explorar los gimnasios y descargar la app. Para crear tu cuenta de socio, utiliza la app Android y sigue el proceso del gimnasio que elijas.</p></details>
+    <details><summary>¿Dónde consulto los precios y las sedes?</summary><p>Revisa la <a href="/gimnasios">ficha pública de cada gimnasio</a> y sus canales de contacto publicados. Las condiciones de afiliación de una empresa se revisan durante su solicitud; esta página no publica una tarifa comercial.</p></details>
+    <details><summary>¿La aplicación está en Google Play?</summary><p>La distribución disponible en esta web es mediante APK para Android. La <a href="/descargar">página oficial de descarga</a> muestra la disponibilidad del archivo y las instrucciones de instalación.</p></details>
+  </div></section>
+  <section class="closing-section container"><h2>Tu próxima etapa<br />empieza con una mejor gestión.</h2><a href="/unete" class="btn btn-primary">Afiliar mi gimnasio <span aria-hidden="true">↗</span></a></section>
   <WhatsAppFab />
 </BaseLayout>
+<script>
+  import { readPublishedDirectory } from '../core/models/PublicDirectory';
+  const root = document.querySelector<HTMLElement>('[data-public-network]');
+  const status = root?.querySelector<HTMLElement>('[data-network-status]');
+  const counts = root?.querySelector<HTMLElement>('[data-network-counts]');
+  const list = root?.querySelector<HTMLUListElement>('[data-network-list]');
+  const retry = root?.querySelector<HTMLButtonElement>('[data-network-retry]');
+  if (root && status && counts && list && retry) {
+    const load = async () => {
+      retry.hidden = true; counts.hidden = true; list.replaceChildren();
+      status.textContent = 'Consultando el directorio público…';
+      try {
+        const response = await fetch(new URL('/api/v1/public/gyms', root.dataset.apiBase), { credentials: 'omit', signal: AbortSignal.timeout(15000) });
+        if (!response.ok) throw new Error('Directory unavailable');
+        const directory = readPublishedDirectory(await response.json());
+        root.querySelector('[data-gym-count]')!.textContent = String(directory.gyms.length);
+        root.querySelector('[data-branch-count]')!.textContent = String(directory.branchCount);
+        counts.hidden = false;
+        status.textContent = directory.gyms.length ? 'Información consultada del directorio público.' : 'Todavía no hay gimnasios publicados en el directorio.';
+        for (const gym of directory.gyms.slice(0, 3)) {
+          const item = document.createElement('li'); const link = document.createElement('a'); const title = document.createElement('h3');
+          title.textContent = gym.name; link.href = gym.href; link.append(title);
+          const location = document.createElement('p'); location.textContent = gym.locations.join(' · ') || 'Consulta su ficha pública';
+          const action = document.createElement('span'); action.textContent = 'Ver gimnasio ↗';
+          link.append(location, action); item.append(link); list.append(item);
+        }
+      } catch {
+        status.textContent = 'El directorio no está disponible en este momento. No podemos confirmar los conteos. Vuelve a consultar en unos momentos.';
+        retry.hidden = false;
+      }
+    };
+    retry.addEventListener('click', () => { void load(); }); void load();
+  }
+</script>
+<style>
+  section { scroll-margin-top: 6rem; }
+  .platform-hero { display: grid; grid-template-columns: 1.22fr 1fr; gap: 5rem; align-items: center; padding-block: 6rem 7rem; }
+  h1 { font-size: clamp(3.25rem, 5.5vw, 5rem); line-height: 1.04; letter-spacing: -.04em; text-wrap: balance; }
+  h1 span { color: var(--gold-primary); }
+  .hero-copy > p { margin-top: 1.75rem; max-width: 53ch; font-size: 1.12rem; line-height: 1.75; }
+  .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: 2rem 1.25rem; }
+  .actions .btn { gap: 1.1rem; }
+  .portal-link { font-size: .9rem; color: var(--text-secondary); text-decoration: underline; text-underline-offset: 5px; }
+  .connection-map { padding: 2rem; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); }
+  .map-brand { display: flex; align-items: center; gap: .7rem; padding-bottom: 1.5rem; }
+  .map-logo { background: var(--gold-primary); color: var(--bg-primary); padding: .3rem .5rem; font-size: .8rem; font-weight: 800; border-radius: var(--radius-sm); }
+  .map-company { padding-block: 1.5rem; text-align: center; border-block: 1px solid var(--border-color); }
+  .map-company > span { font-size: 1.5rem; font-weight: 700; }
+  .map-company p { font-size: .85rem; margin-top: .25rem; }
+  .map-branches { display: flex; justify-content: center; gap: .6rem; padding-block: 1.25rem; }
+  .map-branches span { font-size: .85rem; padding: .55rem .8rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-secondary); }
+  .map-channels { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; padding-block: 1.25rem; border-top: 1px solid var(--border-color); }
+  .map-channels div { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .map-channels svg { width: 28px; height: 28px; color: var(--gold-primary); margin-bottom: .8rem; }
+  .map-channels strong { font-size: .95rem; }
+  .map-channels span { font-size: .75rem; color: var(--text-secondary); margin-top: .35rem; }
+  figcaption { text-align: center; font-size: .75rem; color: var(--text-secondary); padding-top: 1rem; }
+  h2 { font-size: clamp(2rem, 3.5vw, 3rem); line-height: 1.15; text-wrap: balance; }
+  .platform-section, .directory-section, .faq-section { padding-block: 5.5rem; }
+  .section-intro { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: end; margin-bottom: 3rem; }
+  .section-intro p { max-width: 53ch; }
+  .module-row { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 2.5rem; padding-block: 2rem; border-top: 1px solid var(--border-color); }
+  .module-row h3 { font-size: 1.3rem; }
+  .module-row p, .module-row ul { font-size: .95rem; }
+  .module-row ul { list-style: none; display: grid; gap: .45rem; color: var(--text-primary); }
+  .module-row li::before { content: '—'; margin-right: .65rem; color: var(--gold-primary); }
+  .module-note, .network-note, .release-note { font-size: .8rem; max-width: 75ch; line-height: 1.75; }
+  .module-note { border-top: 1px solid var(--border-color); padding-top: 1.5rem; }
+  .journey-section { padding-block: 5.5rem; background: var(--bg-surface); }
+  .journeys { display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; margin-top: 3rem; }
+  .journeys article + article { border-left: 1px solid var(--border-color); padding-left: 4rem; }
+  .journeys h3 { font-size: 1.65rem; margin-bottom: 1rem; }
+  .journeys ol { padding-left: 1.25rem; margin-block: 1.5rem 2rem; display: grid; gap: 1rem; font-size: .95rem; color: var(--text-secondary); }
+  .journeys li { padding-left: .4rem; }
+  .journeys li::marker { color: var(--gold-primary); font-weight: 700; }
+  .journeys strong { color: var(--text-primary); }
+  .network-status { font-size: .9rem; max-width: 75ch; }
+  .network-counts { display: flex; flex-wrap: wrap; gap: 2rem; margin-top: 1.25rem; }
+  .network-counts[hidden] { display: none; }
+  .network-counts > div { display: flex; flex-direction: row-reverse; align-items: baseline; gap: .7rem; }
+  .network-counts dt { color: var(--text-secondary); font-size: .9rem; }
+  .network-counts dd { font-size: 1.5rem; font-weight: 700; color: var(--gold-primary); font-variant-numeric: tabular-nums; }
+  .network-list { list-style: none; margin-block: 1.5rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+  .network-list :global(a) { display: block; padding: 1.5rem 0; border-block: 1px solid var(--border-color); height: 100%; }
+  .network-list :global(h3) { font-size: 1.2rem; margin-bottom: .7rem; }
+  .network-list :global(p) { font-size: .9rem; margin-bottom: 1.5rem; }
+  .network-list :global(span) { font-size: .85rem; }
+  .directory-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; margin-block: 1.5rem; }
+  .text-link { text-decoration: underline; text-underline-offset: 5px; }
+  .retry-button { background: transparent; border: 1px solid var(--border-color); color: var(--text-primary); padding: .65rem 1rem; border-radius: var(--radius-sm); font: inherit; cursor: pointer; }
+  .app-section { background: var(--gold-muted); padding-block: 5.5rem; border-block: 1px solid var(--border-color); }
+  .app-grid { display: grid; grid-template-columns: .6fr 1.2fr; gap: 6rem; align-items: center; }
+  .app-grid p { margin-top: 1.4rem; max-width: 60ch; }
+  .app-symbol { display: flex; justify-content: center; color: var(--gold-primary); }
+  .app-symbol svg { width: 160px; height: auto; }
+  .faq-section { display: grid; grid-template-columns: .7fr 1.3fr; gap: 4rem; }
+  .faq-list details { border-bottom: 1px solid var(--border-color); padding-block: 1.3rem; }
+  .faq-list details:first-child { padding-top: 0; }
+  summary { font-size: 1.05rem; cursor: pointer; color: var(--text-primary); padding-right: 1rem; }
+  details p { padding-top: 1rem; font-size: .95rem; }
+  .closing-section { padding-block: 2rem 7rem; display: flex; align-items: center; justify-content: space-between; gap: 3rem; }
+  @media (max-width: 1000px) { .platform-hero { gap: 2.5rem; } .connection-map { padding: 1.5rem; } .module-row { gap: 1.5rem; } .journeys { gap: 3rem; } .journeys article + article { padding-left: 3rem; } }
+  @media (max-width: 760px) {
+    .platform-hero { grid-template-columns: 1fr; padding-block: 3.5rem 2rem; gap: 3rem; }
+    h1 { font-size: clamp(3rem, 11vw, 4rem); }
+    .hero-copy > p { font-size: 1rem; margin-top: 1.5rem; }
+    .hero-copy .actions { flex-direction: column; align-items: stretch; }
+    .connection-map { max-width: 460px; width: 100%; justify-self: center; }
+    .platform-section, .directory-section, .faq-section, .journey-section, .app-section { padding-block: 3.5rem; }
+    .section-intro, .module-row, .journeys, .faq-section { grid-template-columns: 1fr; gap: 1.5rem; }
+    .section-intro { margin-bottom: 2rem; }.module-row { gap: 1rem; padding-block: 1.5rem; }
+    .journeys { margin-top: 2rem; gap: 2.5rem; }
+    .journeys article + article { border-left: none; border-top: 1px solid var(--border-color); padding-left: 0; padding-top: 2.5rem; }
+    .network-list { grid-template-columns: 1fr; gap: 0; }.network-list :global(a) { border-bottom: none; }
+    .app-grid { grid-template-columns: 1fr; gap: 2rem; }.app-symbol { justify-content: flex-start; }.app-symbol svg { width: 72px; }
+    .faq-section { gap: 2rem; }.closing-section { flex-direction: column; align-items: flex-start; padding-bottom: 4rem; gap: 1.5rem; }
+  }
+</style>

@@ -17,7 +17,7 @@
   
   --text-primary: #f4f4f8;
   --text-secondary: #a0a0b2;
-  --text-muted: #6e6e82;
+  --text-muted: #a0a0b2;
   
   --border-color: #282836;
   --border-focus: #d4af37;
@@ -45,6 +45,8 @@
 }
 
 html {
+  color-scheme: dark;
+  scrollbar-color: var(--border-color) var(--bg-primary);
   font-family: var(--font-family);
   background-color: var(--bg-primary);
   color: var(--text-primary);
@@ -91,10 +93,12 @@ body {
 }
 
 /* Focus accesible universal */
-a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible {
   outline: 2px solid var(--gold-hover);
   outline-offset: 3px;
 }
+::selection { background: var(--gold-primary); color: var(--bg-primary); }
+input, textarea { caret-color: var(--gold-primary); }
 
 /* Tipografía */
 h1, h2, h3, h4 {
