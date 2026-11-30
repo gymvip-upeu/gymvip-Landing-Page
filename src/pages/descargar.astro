@@ -29,7 +29,7 @@ const canonicalDownloadUrl = new URL('/descargar', Astro.site).toString();
         <!-- Tarjeta de Descarga y Estado -->
         <div class="card download-card">
           <div class="app-info-header">
-            <div class="app-icon" aria-hidden="true">🏋️</div>
+            <div class="app-icon" aria-hidden="true"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="3" /><path d="M10 5h4M11 19h2" /></svg></div>
             <div>
               <h2 class="app-name">GYM VIP Mobile</h2>
               <p class="app-version">Versión {release.version} ({release.releaseTag})</p>
@@ -53,7 +53,7 @@ const canonicalDownloadUrl = new URL('/descargar', Astro.site).toString();
                     <polyline points="7 10 12 15 17 10"></polyline>
                     <line x1="12" y1="15" x2="12" y2="3"></line>
                   </svg>
-                  Descargar APK Oficial ({release.apkSizeFormatted})
+                  Descargar APK ({release.apkSizeFormatted})
                 </a>
                 <p class="direct-link-note">
                   Enlace directo accesible: <a href={release.downloadUrl}>{release.apkName}</a>
@@ -130,7 +130,7 @@ const canonicalDownloadUrl = new URL('/descargar', Astro.site).toString();
               ))}
             </ol>
             <div class="install-tip">
-              <strong>Aviso de seguridad Android:</strong> Al tratarse de una descarga directa fuera de Google Play, Android te solicitará autorizar "Permitir desde esta fuente / navegador". Este procedimiento es completamente seguro y estándar para aplicaciones corporativas oficiales.
+              <strong>Aviso de seguridad Android:</strong> Al tratarse de una descarga directa fuera de Google Play, Android te solicitará autorizar "Permitir desde esta fuente / navegador". Verifica el nombre y el checksum del archivo antes de instalarlo. Al terminar, puedes desactivar de nuevo ese permiso.
             </div>
           </div>
         </div>
