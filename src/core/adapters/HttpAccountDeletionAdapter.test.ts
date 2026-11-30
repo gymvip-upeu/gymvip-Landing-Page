@@ -2,6 +2,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HttpAccountDeletionAdapter } from './HttpAccountDeletionAdapter.js';
 const input={documentNumber:'',fullName:'Persona Prueba',email:'persona@example.test',consent:true};
+test('fetch nativo no recibe la instancia del adaptador como this',async()=>{
+  const original=globalThis.fetch;
+  globalThis.fetch=async function(this: unknown){
+    assert.equal(this,undefined);
+    return new Response(JSON.stringify({trackingCode:'8a782a0b-934c-4f02-a45f-3445be6608f4',status:'RECEIVED'}),{status:201});
+  };
+  try {assert.equal((await new HttpAccountDeletionAdapter('https://api.example.test').recordRequest(input)).success,true);}
+  finally {globalThis.fetch=original;}
+});
 test('ARCO sólo confirma la constancia recibida del servidor y no transmite DNI',async()=>{
   let body:any;
   const adapter=new HttpAccountDeletionAdapter('https://api.example.test',async (_url,init)=>{
@@ -24,3 +33,4 @@ test('reintento de igual solicitud conserva idempotencia y cambio de datos la re
   await adapter.recordRequest(input);await adapter.recordRequest(input);await adapter.recordRequest({...input,email:'otra@example.test'});
   assert.equal(ids[0],ids[1]);assert.notEqual(ids[1],ids[2]);
 });
+

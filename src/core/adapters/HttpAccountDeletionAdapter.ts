@@ -5,7 +5,7 @@ import { AccountDeletionValidator, type AccountDeletionInput, type AccountDeleti
 export class HttpAccountDeletionAdapter implements IAccountDeletionRepository {
   private fingerprint = '';
   private requestId = '';
-  constructor(private readonly baseUrl: string, private readonly fetcher: typeof fetch = fetch) {}
+  constructor(private readonly baseUrl: string, private readonly fetcher: typeof fetch = (input, init) => fetch(input, init)) {}
   async recordRequest(input: AccountDeletionInput): Promise<AccountDeletionResult> {
     const validation=AccountDeletionValidator.validate(input);
     if(!validation.valid) return {success:false,errorMessage:validation.error};
