@@ -1,8 +1,9 @@
 ---
+import { resolvePublicUrls } from '../config/publicUrls.mjs';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
-const API_BASE_URL = import.meta.env.PUBLIC_API_BASE_URL || 'https://gymvip-backend.onrender.com';
-const adminPortalUrl = import.meta.env.PUBLIC_ADMIN_PORTAL_URL || 'https://gymvip-frontend.vercel.app';
+const API_BASE_URL = resolvePublicUrls(import.meta.env).apiBase;
+const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
 ---
 
 <BaseLayout
@@ -125,6 +126,7 @@ const adminPortalUrl = import.meta.env.PUBLIC_ADMIN_PORTAL_URL || 'https://gymvi
 </BaseLayout>
 
 <script>
+  import { publicApiUrl } from '../config/publicUrls.mjs';
   const form = document.getElementById('b2b-request-form') as HTMLFormElement | null;
   const feedback = document.getElementById('b2b-feedback') as HTMLDivElement | null;
   const submitBtn = document.getElementById('submit-b2b-btn') as HTMLButtonElement | null;
@@ -132,7 +134,7 @@ const adminPortalUrl = import.meta.env.PUBLIC_ADMIN_PORTAL_URL || 'https://gymvi
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!form || !feedback || !submitBtn) return;
-    const apiBase = form.dataset.apiBase || 'https://gymvip-backend.onrender.com';
+    const apiBase = form.dataset.apiBase || '';
     const data = new FormData(form);
     const payload = {
       businessName: String(data.get('businessName') || '').trim(),
@@ -154,7 +156,7 @@ const adminPortalUrl = import.meta.env.PUBLIC_ADMIN_PORTAL_URL || 'https://gymvi
     submitBtn.disabled = true;
     feedback.hidden = true;
     try {
-      const resp = await fetch(`${apiBase}/api/v1/public/company-requests`, {
+      const resp = await fetch(publicApiUrl(apiBase, '/public/company-requests', import.meta.env.DEV), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -186,14 +188,14 @@ const adminPortalUrl = import.meta.env.PUBLIC_ADMIN_PORTAL_URL || 'https://gymvi
   trackForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!trackForm || !trackInput || !trackResult) return;
-    const apiBase = trackForm.dataset.apiBase || 'https://gymvip-backend.onrender.com';
+    const apiBase = trackForm.dataset.apiBase || '';
     const code = trackInput.value.trim();
     if (!code) return;
     trackResult.hidden = true;
     if (portal) portal.hidden = true;
     if (trackButton) trackButton.disabled = true;
     try {
-      const resp = await fetch(`${apiBase}/api/v1/public/company-requests/${encodeURIComponent(code)}`);
+      const resp = await fetch(publicApiUrl(apiBase, '/public/company-requests/' + encodeURIComponent(code), import.meta.env.DEV));
       const body = await resp.json().catch(() => ({}));
       if (!resp.ok) throw new Error(body.message || 'Código no encontrado.');
       trackResult.hidden = false;

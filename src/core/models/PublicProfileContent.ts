@@ -1,8 +1,9 @@
+import { publicApiUrl } from '../../config/publicUrls.mjs';
 export function publicImageUrl(value: unknown, apiBase: string): string | null {
   if (typeof value !== 'string' || !value) return null;
   try {
     const managed = /^\/api\/v1\/public\/media\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value);
-    const url = managed ? new URL(value, apiBase) : new URL(value);
+    const url = managed ? new URL(publicApiUrl(apiBase, value)) : new URL(value);
     return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
   } catch { return null; }
 }

@@ -1,9 +1,10 @@
 ---
+import { resolvePublicUrls } from '../config/publicUrls.mjs';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import WhatsAppFab from '../components/WhatsAppFab.astro';
 import { OFFICIAL_RELEASE_METADATA } from '../core/models/ReleaseInfo';
-const apiBase = import.meta.env.PUBLIC_API_BASE_URL || 'https://gymvip-backend.onrender.com';
-const adminUrl = import.meta.env.PUBLIC_ADMIN_URL || 'https://gymvip-frontend.vercel.app/inicio';
+const apiBase = resolvePublicUrls(import.meta.env).apiBase;
+const adminUrl = resolvePublicUrls(import.meta.env).adminHome;
 const release = OFFICIAL_RELEASE_METADATA;
 const structuredData = {
   '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'GYM VIP',
@@ -70,6 +71,7 @@ const modules = [
   <WhatsAppFab />
 </BaseLayout>
 <script>
+  import { publicApiUrl } from '../config/publicUrls.mjs';
   import { readPublishedDirectory } from '../core/models/PublicDirectory';
   const root = document.querySelector<HTMLElement>('[data-public-network]');
   const status = root?.querySelector<HTMLElement>('[data-network-status]');
@@ -81,7 +83,7 @@ const modules = [
       retry.hidden = true; counts.hidden = true; list.replaceChildren();
       status.textContent = 'Consultando el directorio público…';
       try {
-        const response = await fetch(new URL('/api/v1/public/gyms', root.dataset.apiBase), { credentials: 'omit', signal: AbortSignal.timeout(15000) });
+        const response = await fetch(publicApiUrl(root.dataset.apiBase!, '/public/gyms', import.meta.env.DEV), { credentials: 'omit', signal: AbortSignal.timeout(15000) });
         if (!response.ok) throw new Error('Directory unavailable');
         const directory = readPublishedDirectory(await response.json());
         root.querySelector('[data-gym-count]')!.textContent = String(directory.gyms.length);

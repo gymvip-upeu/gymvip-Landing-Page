@@ -78,6 +78,7 @@
 </div>
 
 <script>
+  import { resolvePublicUrls } from '../config/publicUrls.mjs';
   import { SubmitAccountDeletionUseCase } from '../core/usecases/SubmitAccountDeletionUseCase';
   import { HttpAccountDeletionAdapter } from '../core/adapters/HttpAccountDeletionAdapter';
 
@@ -91,7 +92,7 @@
   const resetBtn = document.getElementById('reset-btn');
 
   if (form && errorBox && successPanel && trackingResult && submitBtn && btnText && btnLoading) {
-    const adapter = new HttpAccountDeletionAdapter(import.meta.env.PUBLIC_API_BASE_URL || 'https://gymvip-backend.onrender.com');
+    const adapter = new HttpAccountDeletionAdapter(resolvePublicUrls(import.meta.env).apiBase);
     const useCase = new SubmitAccountDeletionUseCase(adapter);
 
     form.addEventListener('submit', async (e) => {

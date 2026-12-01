@@ -10,3 +10,10 @@ test('preserves legacy amenities and exposes structured services without HTML',(
  assert.deepEqual(readPublicServices('[]','["Cardio"]'),[{title:'Cardio',description:'',imageUrl:'',videoUrl:''}]);
  assert.equal(readPublicServices('[{"title":"Yoga","description":"Clases","imageUrl":"/a"}]','[]')[0].title,'Yoga');
 });
+
+test('managed media retains an API gateway prefix without duplicating the version',()=>{
+ const media='/api/v1/public/media/11111111-1111-4111-8111-111111111111';
+ for(const base of ['https://api.example.test/gateway','https://api.example.test/gateway/api/v1/']) {
+  assert.equal(publicImageUrl(media,base),'https://api.example.test/gateway'+media);
+ }
+});

@@ -1,4 +1,5 @@
 ---
+import { resolvePublicUrls } from '../config/publicUrls.mjs';
 
 interface Props {
   currentPath?: string;
@@ -6,7 +7,7 @@ interface Props {
 
 const { currentPath = '/' } = Astro.props;
 
-const WEB_APP_URL = import.meta.env.PUBLIC_ADMIN_URL || 'https://gymvip-frontend.vercel.app/inicio';
+const WEB_APP_URL = resolvePublicUrls(import.meta.env).adminHome;
 ---
 
 <header class="site-header">
