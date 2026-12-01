@@ -26,3 +26,8 @@ test('la construcción de endpoints rechaza URLs externas y rutas administrativa
     assert.throws(() => publicApiUrl('https://api.example.test',path));
   }
 });
+test('rutas públicas rechazan segmentos codificados que alteran su jerarquía', () => {
+  for(const path of ['/public/%2e%2e/clients', '/public/gyms/a%2fb', '/public/gyms/a%5cb']) {
+    assert.throws(() => publicApiUrl('https://api.example.test', path));
+  }
+});

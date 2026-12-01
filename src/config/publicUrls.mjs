@@ -23,6 +23,14 @@ export function normalizeApiBase(value, allowLocalHttp = false) {
   return checkedUrl(value, allowLocalHttp).replace(/\/api\/v1$/, '');
 }
 
+/** Resolve only the canonical site; API settings belong to their own consumers.
+ * @param {Record<string, string | boolean | undefined>} [env]
+ * @param {boolean} [allowLocalHttp]
+ */
+export function resolvePublicSiteUrl(env = {}, allowLocalHttp = env.DEV === true) {
+  return checkedUrl(String(env.PUBLIC_SITE_URL || DEFAULT_PUBLIC_URLS.site), allowLocalHttp);
+}
+
 /** @param {Record<string, string | boolean | undefined>} [env] */
 export function resolvePublicUrls(env = {}) {
   const allowLocalHttp = env.DEV === true;
@@ -34,7 +42,7 @@ export function resolvePublicUrls(env = {}) {
   if (new URL(adminHome).origin !== new URL(adminPortal).origin) {
     throw new Error('Las URLs del portal administrativo deben compartir origen.');
   }
-  const site = checkedUrl(String(env.PUBLIC_SITE_URL || DEFAULT_PUBLIC_URLS.site), allowLocalHttp);
+  const site = resolvePublicSiteUrl(env, allowLocalHttp);
   return Object.freeze({ apiBase, adminPortal, adminHome, site, downloadPage: `${site}/descargar` });
 }
 
@@ -43,7 +51,11 @@ export function resolvePublicUrls(env = {}) {
  */
 export function publicApiUrl(base, path, allowLocalHttp = false) {
   const route = path.replace(/^\/api\/v1(?=\/)/, '');
-  if (!route.startsWith('/public/') || route.includes('\\') || /(?:^|\/)\.\.(?:\/|$)/.test(route)) {
+  const unsafeSegment = route.split(/[?#]/, 1)[0].split('/').some(segment => {
+    const decoded = decodeURIComponent(segment);
+    return decoded === '.' || decoded === '..' || decoded.includes('/') || decoded.includes('\\');
+  });
+  if (!route.startsWith('/public/') || unsafeSegment) {
     throw new Error('La ruta debe pertenecer a la API pública.');
   }
   return `${normalizeApiBase(base, allowLocalHttp)}/api/v1${route}`;

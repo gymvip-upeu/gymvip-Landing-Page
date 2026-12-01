@@ -1,9 +1,9 @@
 import { defineConfig } from 'astro/config';
-import { resolvePublicUrls } from './src/config/publicUrls.mjs';
+import { resolvePublicSiteUrl } from './src/config/publicUrls.mjs';
 
 // https://astro.build/config
 export default defineConfig({
-  site: resolvePublicUrls(process.env).site,
+  site: resolvePublicSiteUrl(process.env, process.env.NODE_ENV === 'development'),
   output: 'static',
   build: {
     format: 'directory'
