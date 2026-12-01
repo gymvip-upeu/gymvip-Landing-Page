@@ -2,6 +2,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HttpAccountDeletionAdapter } from './HttpAccountDeletionAdapter.js';
 const input={documentNumber:'',fullName:'Persona Prueba',email:'persona@example.test',consent:true};
+test('base configurada con api/v1 no duplica la versión al solicitar supresión',async()=>{
+  let destination='';
+  const adapter=new HttpAccountDeletionAdapter('https://api.example.test/gateway/api/v1/',async(url)=>{
+    destination=String(url);
+    return new Response(JSON.stringify({trackingCode:'8a782a0b-934c-4f02-a45f-3445be6608f4',status:'RECEIVED'}),{status:201});
+  });
+  assert.equal((await adapter.recordRequest(input)).success,true);
+  assert.equal(destination,'https://api.example.test/gateway/api/v1/public/privacy-requests');
+});
 test('fetch nativo no recibe la instancia del adaptador como this',async()=>{
   const original=globalThis.fetch;
   globalThis.fetch=async function(this: unknown){

@@ -1,8 +1,9 @@
 import { defineConfig } from 'astro/config';
+import { resolvePublicUrls } from './src/config/publicUrls.mjs';
 
 // https://astro.build/config
 export default defineConfig({
-  site: process.env.PUBLIC_SITE_URL || 'https://gymvip.vercel.app',
+  site: resolvePublicUrls(process.env).site,
   output: 'static',
   build: {
     format: 'directory'

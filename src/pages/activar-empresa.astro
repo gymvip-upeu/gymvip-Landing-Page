@@ -1,7 +1,8 @@
 ---
+import { resolvePublicUrls } from '../config/publicUrls.mjs';
 import BaseLayout from '../layouts/BaseLayout.astro';
-const apiBase = import.meta.env.PUBLIC_API_BASE_URL || 'https://gymvip-backend.onrender.com';
-const portalUrl = import.meta.env.PUBLIC_ADMIN_PORTAL_URL || 'https://gymvip-frontend.vercel.app';
+const apiBase = resolvePublicUrls(import.meta.env).apiBase;
+const portalUrl = resolvePublicUrls(import.meta.env).adminPortal;
 ---
 
 <BaseLayout title="Activa tu empresa" description="Crea la contraseña para administrar tu empresa." canonicalPath="/activar-empresa">
@@ -21,6 +22,7 @@ const portalUrl = import.meta.env.PUBLIC_ADMIN_PORTAL_URL || 'https://gymvip-fro
 </BaseLayout>
 
 <script>
+  import { publicApiUrl } from '../config/publicUrls.mjs';
   const root = document.querySelector<HTMLElement>('[data-activation]');
   const form = root?.querySelector('form');
   const feedback = root?.querySelector<HTMLElement>('[data-feedback]');
@@ -40,7 +42,7 @@ const portalUrl = import.meta.env.PUBLIC_ADMIN_PORTAL_URL || 'https://gymvip-fro
       }
       button.disabled = true;
       try {
-        const url = new URL('/api/v1/public/company-activation', root.dataset.apiBase);
+        const url = new URL(publicApiUrl(root.dataset.apiBase!, '/public/company-activation', import.meta.env.DEV));
         const response = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

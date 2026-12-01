@@ -1,6 +1,7 @@
 ---
+import { resolvePublicUrls } from '../../config/publicUrls.mjs';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-const apiBase = import.meta.env.PUBLIC_API_BASE_URL || 'https://gymvip-backend.onrender.com';
+const apiBase = resolvePublicUrls(import.meta.env).apiBase;
 ---
 
 <BaseLayout title="Ficha del gimnasio" description="Consulta la información publicada por el gimnasio." canonicalPath="/gimnasios/ficha">
@@ -25,6 +26,7 @@ const apiBase = import.meta.env.PUBLIC_API_BASE_URL || 'https://gymvip-backend.o
 </BaseLayout>
 
 <script>
+  import { publicApiUrl } from '../../config/publicUrls.mjs';
   import { publicImageUrl, readPublicServices } from '../../core/models/PublicProfileContent';
   type PublicGym = {
     name: string;
@@ -82,7 +84,7 @@ const apiBase = import.meta.env.PUBLIC_API_BASE_URL || 'https://gymvip-backend.o
       return;
     }
     try {
-      const response = await fetch(new URL('/api/v1/public/gyms/' + encodeURIComponent(key), root.dataset.apiBase));
+      const response = await fetch(publicApiUrl(root.dataset.apiBase!, '/public/gyms/' + encodeURIComponent(key), import.meta.env.DEV));
       if (response.status === 404) {
         status.textContent = 'Esta ficha no está publicada.';
         return;

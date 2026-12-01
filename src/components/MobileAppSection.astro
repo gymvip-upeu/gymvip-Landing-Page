@@ -1,4 +1,5 @@
 ---
+import { resolvePublicUrls } from '../config/publicUrls.mjs';
 import { GetAndroidReleaseUseCase } from '../core/usecases/GetAndroidReleaseUseCase';
 import { GitHubReleaseAdapter } from '../core/adapters/GitHubReleaseAdapter';
 
@@ -8,7 +9,7 @@ const apkSize = release.apkSizeFormatted;
 const minAndroid = release.minAndroid;
 const sha256Checksum = release.sha256;
 const releaseDownloadUrl = release.downloadUrl;
-const qrTargetUrl = 'https://gymvip.vercel.app/descargar';
+const qrTargetUrl = resolvePublicUrls(import.meta.env).downloadPage;
 ---
 
 <section id="app" class="section mobile-app-section">

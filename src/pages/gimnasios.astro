@@ -1,6 +1,7 @@
 ---
+import { resolvePublicUrls } from '../config/publicUrls.mjs';
 import BaseLayout from '../layouts/BaseLayout.astro';
-const apiBase = import.meta.env.PUBLIC_API_BASE_URL || 'https://gymvip-backend.onrender.com';
+const apiBase = resolvePublicUrls(import.meta.env).apiBase;
 ---
 
 <BaseLayout title="Encuentra un gimnasio" description="Explora los gimnasios y sedes publicados en GYM VIP." canonicalPath="/gimnasios">
@@ -31,6 +32,7 @@ const apiBase = import.meta.env.PUBLIC_API_BASE_URL || 'https://gymvip-backend.o
 </BaseLayout>
 
 <script>
+  import { publicApiUrl } from '../config/publicUrls.mjs';
   type Gym = {
     id: string;
     slug?: string;
@@ -55,7 +57,7 @@ const apiBase = import.meta.env.PUBLIC_API_BASE_URL || 'https://gymvip-backend.o
       status.textContent = 'Consultando gimnasios…';
       results.replaceChildren();
       try {
-        const url = new URL('/api/v1/public/gyms', apiBase);
+        const url = new URL(publicApiUrl(apiBase, '/public/gyms', import.meta.env.DEV));
         const fields = new FormData(form);
         const min = fields.get('minPricePen')?.toString();
         const max = fields.get('maxPricePen')?.toString();

@@ -1,5 +1,6 @@
 ---
-const WEB_APP_URL = 'https://gymvip-frontend.vercel.app/inicio';
+import { resolvePublicUrls } from '../config/publicUrls.mjs';
+const WEB_APP_URL = resolvePublicUrls(import.meta.env).adminHome;
 ---
 
 <section class="section cta-section">

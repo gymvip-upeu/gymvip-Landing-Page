@@ -1,4 +1,6 @@
 ---
+import { resolvePublicUrls } from '../config/publicUrls.mjs';
+const adminHome = resolvePublicUrls(import.meta.env).adminHome;
 const currentYear = new Date().getFullYear();
 ---
 
@@ -27,7 +29,7 @@ const currentYear = new Date().getFullYear();
           <li><a href="/#plataforma">Módulos de la plataforma</a></li>
           <li><a href="/#preguntas">Preguntas Frecuentes</a></li>
           <li><a href="/descargar">Descargar App Android</a></li>
-          <li><a href="https://gymvip-frontend.vercel.app/inicio" target="_blank" rel="noopener noreferrer">Portal Web Operativo / Consola</a></li>
+          <li><a href={adminHome} target="_blank" rel="noopener noreferrer">Portal Web Operativo / Consola</a></li>
         </ul>
       </div>
 
