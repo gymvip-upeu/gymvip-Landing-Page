@@ -22,9 +22,9 @@ describe('GetAndroidReleaseUseCase', () => {
     const useCase = new GetAndroidReleaseUseCase(mockRepo);
     const release = await useCase.execute();
 
-    assert.strictEqual(release.version, '1.1.12');
-    assert.strictEqual(release.sha256, '03949EC5CBF269E7DA83FE14B2926E652FC9288C2FC0386B4855D2B8CE14A532');
-    assert.strictEqual(release.apkName, 'GYM_VIP_1.1.12_build14.apk');
+    assert.strictEqual(release.version, '1.1.13');
+    assert.strictEqual(release.sha256, 'D308C64EF0E4310B07296C78CA36D3352709248CD5895DF5FB15FAA5C43F258E');
+    assert.strictEqual(release.apkName, 'GYM_VIP_1.1.13_build15.apk');
     assert.strictEqual(release.isAvailable, true);
   });
 });
