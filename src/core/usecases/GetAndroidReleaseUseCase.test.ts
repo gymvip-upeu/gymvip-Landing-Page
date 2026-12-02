@@ -22,11 +22,11 @@ describe('GetAndroidReleaseUseCase', () => {
     const useCase = new GetAndroidReleaseUseCase(mockRepo);
     const release = await useCase.execute();
 
-    assert.strictEqual(release.version, '1.1.16');
-    assert.strictEqual(release.releaseTag, 'v1.1.16-build18');
-    assert.strictEqual(release.sha256, '6CBD2160D0C89587F9482D4BA1BE2A8AFE479F623292D16C6DF050DB63FFCEC4');
-    assert.strictEqual(release.apkName, 'GYM_VIP_1.1.16_build18.apk');
-    assert.strictEqual(release.apkSizeBytes, 36739478);
+    assert.strictEqual(release.version, '1.1.17');
+    assert.strictEqual(release.releaseTag, 'v1.1.17-build19');
+    assert.strictEqual(release.sha256, '30B1D99AB1AE67C05CB826C4B2D888ED90F698A279B7FFD52C08E319D545C8C0');
+    assert.strictEqual(release.apkName, 'GYM_VIP_1.1.17_build19.apk');
+    assert.strictEqual(release.apkSizeBytes, 36756288);
     assert.match(release.instructions.join(' '), /actualizar.*sin desinstalar/i);
     assert.doesNotMatch(release.instructions.join(' '), /desinstálala primero|borra.*datos/i);
     assert.strictEqual(release.isAvailable, true);
