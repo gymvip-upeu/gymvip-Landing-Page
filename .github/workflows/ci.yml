@@ -39,6 +39,15 @@ jobs:
       - name: Ejecutar Pruebas Unitarias
         run: npm test
 
+      - name: Rechazar publicación sin APK verificable
+        shell: bash
+        run: |
+          if PUBLIC_APK_DOWNLOAD_URL=http://127.0.0.1/invalid-apk node node_modules/astro/bin/astro.mjs build > apk-gate-negative.log 2>&1; then
+            echo "El build aceptó una APK no verificable"
+            exit 1
+          fi
+          grep -q 'APK_RELEASE_UNAVAILABLE' apk-gate-negative.log
+
       - name: Verificar Tipos y Compilación Astro
         run: npm run build
 

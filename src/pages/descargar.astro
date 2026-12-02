@@ -6,6 +6,10 @@ import { GitHubReleaseAdapter } from '../core/adapters/GitHubReleaseAdapter';
 
 const releaseUseCase = new GetAndroidReleaseUseCase(new GitHubReleaseAdapter());
 const release = await releaseUseCase.execute();
+if (import.meta.env.PROD && !release.isAvailable) {
+  // Keep the last valid deployment when the published artifact cannot be verified.
+  throw new Error('APK_RELEASE_UNAVAILABLE: production build requires a verified Android release');
+}
 
 const canonicalDownloadUrl = new URL('/descargar', Astro.site).toString();
 ---
@@ -21,7 +25,7 @@ const canonicalDownloadUrl = new URL('/descargar', Astro.site).toString();
         <span class="badge">Versión de pruebas firmada</span>
         <h1 class="page-title">GYM VIP para Android</h1>
         <p class="page-subtitle">
-          Lleva tu entrenamiento, credenciales de acceso y membresía en tu smartphone con conexión segura a nuestro backend de producción.
+          Consulta tu membresía, entrenamiento, pedidos y avisos desde tu Android con la versión piloto de GYM VIP.
         </p>
       </header>
 
@@ -87,10 +91,6 @@ const canonicalDownloadUrl = new URL('/descargar', Astro.site).toString();
               <div class="meta-row">
                 <dt>Esquema de Firma:</dt>
                 <dd>{release.signatureScheme}</dd>
-              </div>
-              <div class="meta-row">
-                <dt>Servidor de Datos:</dt>
-                <dd><code>{release.backendUrl}</code></dd>
               </div>
               <div class="meta-row sha-row">
                 <dt>Checksum SHA-256:</dt>
@@ -169,6 +169,7 @@ const canonicalDownloadUrl = new URL('/descargar', Astro.site).toString();
   .download-main-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    align-items: start;
     gap: 32px;
   }
 

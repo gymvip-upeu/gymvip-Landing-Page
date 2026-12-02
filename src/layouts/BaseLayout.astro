@@ -8,12 +8,14 @@ interface Props {
   title: string;
   description?: string;
   canonicalPath?: string;
+  noIndex?: boolean;
 }
 
 const {
   title,
   description = 'GYM VIP: plataforma multiempresa para gestionar gimnasios, portal administrativo y aplicación Android para socios.',
-  canonicalPath = ''
+  canonicalPath = '',
+  noIndex = false
 } = Astro.props;
 
 const canonicalUrl = new URL(canonicalPath || '/', Astro.site).toString();
@@ -26,6 +28,7 @@ const canonicalUrl = new URL(canonicalPath || '/', Astro.site).toString();
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{title} — GYM VIP</title>
   <meta name="description" content={description} />
+  {noIndex && <meta name="robots" content="noindex,nofollow" />}
   <link rel="canonical" href={canonicalUrl} />
   
   <!-- Open Graph / Meta Social -->
