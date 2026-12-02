@@ -30,17 +30,17 @@ test('metadata oficial alterada nunca habilita descarga ni se acepta por un 200'
   }finally{globalThis.fetch=previous;}
 });
 
-test('descarga por defecto referencia el binario 1.1.16 firmado, con metadata verificada',async()=>{
+test('descarga por defecto referencia el binario 1.1.17 firmado, con metadata verificada',async()=>{
   const previous=globalThis.fetch,previousUrl=process.env.PUBLIC_APK_DOWNLOAD_URL;
   delete process.env.PUBLIC_APK_DOWNLOAD_URL;
   let requested='';
   globalThis.fetch=async input=>{requested=String(input);return new Response('missing',{status:404});};
   try {
     await new GitHubReleaseAdapter().getLatestRelease();
-    assert.equal(requested,'https://github.com/gymvip-upeu/gymvip-mobile/releases/download/v1.1.16-build18/GYM_VIP_1.1.16_build18.apk');
-    assert.equal(OFFICIAL_RELEASE_METADATA.version,'1.1.16');
-    assert.equal(OFFICIAL_RELEASE_METADATA.apkSizeBytes,36739478);
-    assert.equal(OFFICIAL_RELEASE_METADATA.sha256.toLowerCase(),'6cbd2160d0c89587f9482d4ba1be2a8afe479f623292d16c6df050db63ffcec4');
+    assert.equal(requested,'https://github.com/gymvip-upeu/gymvip-mobile/releases/download/v1.1.17-build19/GYM_VIP_1.1.17_build19.apk');
+    assert.equal(OFFICIAL_RELEASE_METADATA.version,'1.1.17');
+    assert.equal(OFFICIAL_RELEASE_METADATA.apkSizeBytes,36756288);
+    assert.equal(OFFICIAL_RELEASE_METADATA.sha256.toLowerCase(),'30b1d99ab1ae67c05cb826c4b2d888ed90f698a279b7ffd52c08e319d545c8c0');
   } finally {globalThis.fetch=previous;if(previousUrl===undefined)delete process.env.PUBLIC_APK_DOWNLOAD_URL;else process.env.PUBLIC_APK_DOWNLOAD_URL=previousUrl;}
 });
 test('un archivo remoto incorrecto o ausente nunca habilita el boton de descarga',async()=>{
