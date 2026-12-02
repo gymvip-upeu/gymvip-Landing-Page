@@ -6,6 +6,10 @@ import { GitHubReleaseAdapter } from '../core/adapters/GitHubReleaseAdapter';
 
 const releaseUseCase = new GetAndroidReleaseUseCase(new GitHubReleaseAdapter());
 const release = await releaseUseCase.execute();
+if (import.meta.env.PROD && !release.isAvailable) {
+  // Keep the last valid deployment when the published artifact cannot be verified.
+  throw new Error('APK_RELEASE_UNAVAILABLE: production build requires a verified Android release');
+}
 
 const canonicalDownloadUrl = new URL('/descargar', Astro.site).toString();
 ---
