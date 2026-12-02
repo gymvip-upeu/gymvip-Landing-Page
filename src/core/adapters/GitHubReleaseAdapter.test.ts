@@ -3,6 +3,33 @@ import assert from 'node:assert/strict';
 import {GitHubReleaseAdapter} from './GitHubReleaseAdapter.js';
 import {OFFICIAL_RELEASE_METADATA} from '../models/ReleaseInfo.js';
 
+const officialUrl=`https://github.com/gymvip-upeu/gymvip-mobile/releases/download/${OFFICIAL_RELEASE_METADATA.releaseTag}/${OFFICIAL_RELEASE_METADATA.apkName}`;
+const releaseApi=`https://api.github.com/repos/gymvip-upeu/gymvip-mobile/releases/tags/${OFFICIAL_RELEASE_METADATA.releaseTag}`;
+function verifiedRelease(){return {tag_name:OFFICIAL_RELEASE_METADATA.releaseTag,draft:false,prerelease:true,assets:[{
+  name:OFFICIAL_RELEASE_METADATA.apkName,state:'uploaded',size:OFFICIAL_RELEASE_METADATA.apkSizeBytes,
+  digest:'sha256:'+OFFICIAL_RELEASE_METADATA.sha256.toLowerCase(),browser_download_url:officialUrl
+}]};}
+function githubResponse(value:unknown){const response=Response.json(value);Object.defineProperty(response,'url',{value:releaseApi});return response;}
+
+test('verifica el digest oficial sin descargar la APK completa durante cada build',async()=>{
+  const previous=globalThis.fetch;const calls:string[]=[];
+  globalThis.fetch=async(input)=>{calls.push(String(input));return githubResponse(verifiedRelease());};
+  try{const result=await new GitHubReleaseAdapter(officialUrl).getLatestRelease();assert.equal(result.isAvailable,true);assert.deepEqual(calls,[releaseApi]);}
+  finally{globalThis.fetch=previous;}
+});
+
+test('metadata oficial alterada nunca habilita descarga ni se acepta por un 200',async()=>{
+  const previous=globalThis.fetch;
+  try{
+    const cases:Array<(data:ReturnType<typeof verifiedRelease>)=>unknown>=[x=>x.assets[0].digest='sha256:'+'0'.repeat(64),x=>x.assets[0].size++,x=>x.assets[0].browser_download_url='https://example.test/apk',x=>x.tag_name='old',x=>x.draft=true,x=>x.assets[0].state='starter',x=>x.assets.push({...x.assets[0]})];
+    for(const mutate of cases){
+      const data=verifiedRelease();mutate(data);const calls:string[]=[];
+      globalThis.fetch=async input=>{calls.push(String(input));return githubResponse(data);};
+      assert.equal((await new GitHubReleaseAdapter(officialUrl).getLatestRelease()).isAvailable,false);assert.deepEqual(calls,[releaseApi]);
+    }
+  }finally{globalThis.fetch=previous;}
+});
+
 test('descarga por defecto referencia el binario 1.1.15 firmado, con metadata verificada',async()=>{
   const previous=globalThis.fetch,previousUrl=process.env.PUBLIC_APK_DOWNLOAD_URL;
   delete process.env.PUBLIC_APK_DOWNLOAD_URL;
