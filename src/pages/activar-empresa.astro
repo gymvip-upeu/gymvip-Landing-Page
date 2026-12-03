@@ -5,7 +5,7 @@ const apiBase = resolvePublicUrls(import.meta.env).apiBase;
 const portalUrl = resolvePublicUrls(import.meta.env).adminPortal;
 ---
 
-<BaseLayout title="Activa tu empresa" description="Crea la contraseña para administrar tu empresa." canonicalPath="/activar-empresa">
+<BaseLayout title="Activa tu empresa" description="Crea la contraseña para administrar tu empresa." canonicalPath="/activar-empresa" noIndex>
   <section class="container activation" data-activation data-api-base={apiBase}>
     <h1>Activa tu empresa</h1>
     <p data-feedback role="status">Abre el enlace enviado al correo de tu empresa.</p>
@@ -14,6 +14,23 @@ const portalUrl = resolvePublicUrls(import.meta.env).adminPortal;
       <input id="company-password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required />
       <label for="company-repeat-password">Confirma la contraseña</label>
       <input id="company-repeat-password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required />
+      <fieldset data-legal hidden>
+        <legend>Documentos legales</legend>
+        <details>
+          <summary data-terms-title>Términos de servicio</summary>
+          <p data-terms-text></p>
+        </details>
+        <details>
+          <summary data-privacy-title>Política de privacidad</summary>
+          <p data-privacy-text></p>
+        </details>
+        <label class="activation-consent">
+          <input type="checkbox" data-activation-consent />
+          <span>Acepto los términos de servicio y la política de privacidad.</span>
+        </label>
+      </fieldset>
+      <p data-legal-feedback role="status" hidden></p>
+      <button class="btn btn-secondary" type="button" data-reload-legal hidden>Volver a cargar los documentos</button>
       <button class="btn btn-primary" type="submit">Activar cuenta</button>
     </form>
     <a data-portal class="btn btn-primary" href={portalUrl} hidden>Entrar al portal</a>
@@ -22,54 +39,110 @@ const portalUrl = resolvePublicUrls(import.meta.env).adminPortal;
 </BaseLayout>
 
 <script>
-  import { publicApiUrl } from '../config/publicUrls.mjs';
+  import { createCompanyActivationApi, readActivationToken } from '../core/adapters/HttpCompanyActivation';
+
   const root = document.querySelector<HTMLElement>('[data-activation]');
   const form = root?.querySelector('form');
   const feedback = root?.querySelector<HTMLElement>('[data-feedback]');
-  const button = form?.querySelector('button');
+  const button = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
   const password = form?.querySelector<HTMLInputElement>('#company-password');
   const repeat = form?.querySelector<HTMLInputElement>('#company-repeat-password');
-  const token = window.location.hash.slice(1);
-  if (token) window.history.replaceState(null, '', window.location.pathname);
-  if (root && form && feedback && button && password && repeat && /^[a-f0-9]{64}$/.test(token)) {
+  const legal = form?.querySelector<HTMLFieldSetElement>('[data-legal]');
+  const legalFeedback = form?.querySelector<HTMLElement>('[data-legal-feedback]');
+  const reload = form?.querySelector<HTMLButtonElement>('[data-reload-legal]');
+  const consent = form?.querySelector<HTMLInputElement>('[data-activation-consent]');
+  const termsTitle = form?.querySelector<HTMLElement>('[data-terms-title]');
+  const termsText = form?.querySelector<HTMLElement>('[data-terms-text]');
+  const privacyTitle = form?.querySelector<HTMLElement>('[data-privacy-title]');
+  const privacyText = form?.querySelector<HTMLElement>('[data-privacy-text]');
+  const fragment = window.location.hash;
+  let token = readActivationToken(fragment);
+  if (fragment) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+
+  if (root && form && feedback && button && password && repeat && legal && legalFeedback && reload && consent
+      && termsTitle && termsText && privacyTitle && privacyText && token) {
+    const api = createCompanyActivationApi(root.dataset.apiBase || '', import.meta.env.DEV);
+    let legalVersion: string | null = null;
+    let requiresConsent = false;
+
+    const loadLegal = async () => {
+      legalVersion = null;
+      consent.checked = false;
+      legal.hidden = true;
+      legalFeedback.hidden = false;
+      legalFeedback.textContent = 'Cargando los documentos vigentes…';
+      reload.hidden = true;
+      const documents = await api.loadLegal();
+      if (!documents) {
+        legalFeedback.textContent = 'No pudimos cargar los documentos legales. Vuelve a intentar.';
+        reload.hidden = false;
+        return;
+      }
+      legalVersion = documents.version;
+      termsTitle.textContent = documents.terms.title;
+      termsText.textContent = documents.terms.text;
+      privacyTitle.textContent = documents.privacy.title;
+      privacyText.textContent = documents.privacy.text;
+      legalFeedback.hidden = true;
+      legal.hidden = false;
+    };
+
     form.hidden = false;
     feedback.textContent = 'Usa una contraseña nueva para acceder al portal y administrar tus sedes.';
+    void loadLegal();
+    reload.addEventListener('click', () => { void loadLegal(); });
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (button.disabled || !token) return;
       if (password.value !== repeat.value) {
         feedback.textContent = 'Las contraseñas deben coincidir.';
+        repeat.focus();
+        return;
+      }
+      const acceptedVersion = consent.checked ? legalVersion : null;
+      if (requiresConsent && !acceptedVersion) {
+        feedback.textContent = 'Lee y acepta los documentos vigentes para activar tu empresa.';
+        if (!legal.hidden) consent.focus();
         return;
       }
       button.disabled = true;
-      try {
-        const url = new URL(publicApiUrl(root.dataset.apiBase!, '/public/company-activation', import.meta.env.DEV));
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token, password: password.value }),
-          cache: 'no-store',
-        });
-        if (response.status === 204) {
+      const result = await api.activate(token, password.value, acceptedVersion);
+      button.disabled = false;
+      switch (result) {
+        case 'activated':
+          token = null;
           form.reset();
           form.hidden = true;
           feedback.textContent = 'Tu cuenta está activa. Ingresa al portal con el correo de tu empresa.';
           root.querySelector<HTMLElement>('[data-portal]')?.removeAttribute('hidden');
-        } else if (response.status === 404) {
+          break;
+        case 'invalid-link':
+          token = null;
           form.reset();
           form.hidden = true;
           feedback.textContent = 'El enlace venció o ya se utilizó. Contacta al equipo GYM VIP para solicitar otro.';
-        } else if (response.status === 400) {
-          const error = await response.json().catch(() => null);
-          feedback.textContent = error?.message || 'Revisa la contraseña y vuelve a intentarlo.';
-        } else {
-          throw new Error();
-        }
-      } catch {
-        feedback.textContent = 'No pudimos completar la activación. Intenta nuevamente.';
-      } finally {
-        button.disabled = false;
+          break;
+        case 'legal-required':
+          requiresConsent = true;
+          feedback.textContent = 'Lee y acepta los documentos vigentes para activar tu empresa.';
+          if (!legal.hidden) consent.focus();
+          break;
+        case 'legal-outdated':
+          requiresConsent = true;
+          feedback.textContent = 'Los documentos legales cambiaron. Revisa y acepta la versión vigente.';
+          void loadLegal();
+          break;
+        case 'invalid-password':
+          feedback.textContent = 'Revisa la contraseña y vuelve a intentarlo.';
+          break;
+        case 'unavailable':
+          feedback.textContent = 'No pudimos completar la activación. Intenta nuevamente.';
+          break;
       }
     });
+  } else if (fragment && feedback) {
+    feedback.textContent = 'El enlace de activación no es válido. Abre el enlace enviado al correo de tu empresa.';
   }
 </script>
 
@@ -77,6 +150,12 @@ const portalUrl = resolvePublicUrls(import.meta.env).adminPortal;
   .activation { max-width: 40rem; padding-block: 3rem; }
   form { display: grid; gap: .75rem; margin-block: 1.5rem; }
   [hidden] { display: none; }
-  input { width: 100%; padding: .75rem; font: inherit; }
+  input[type="password"] { width: 100%; padding: .75rem; font: inherit; }
+  fieldset { display: grid; gap: .75rem; padding: .75rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); }
+  legend { padding-inline: .25rem; }
+  summary { cursor: pointer; }
+  details p { margin-top: .5rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .activation-consent { display: flex; gap: .5rem; align-items: flex-start; }
+  .activation-consent input { flex: none; margin-top: .4rem; }
   a { display: block; margin-top: 1rem; }
 </style>
