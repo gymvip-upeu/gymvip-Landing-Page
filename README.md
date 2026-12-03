@@ -5,7 +5,9 @@ Este repositorio contiene la web pública de GYM VIP, una plataforma SaaS multie
 ## Rutas y fuentes de verdad
 
 - `/`: propuesta de la plataforma, módulos, recorridos para empresas y socios, directorio y enlace a la app.
-- `/unete`: solicitud empresarial y seguimiento mediante la API pública; una solicitud requiere revisión. Los códigos STARTER, PRO y ENTERPRISE son opciones del contrato, sin tarifas publicadas en esta web.
+- `/unete`: afiliación y seguimiento. El RUC válido de once dígitos dispara la consulta fiscal y completa los datos disponibles. Los selectores dependientes de UBIGEO usan un catálogo reproducible del INEI de 1.890 distritos. Un fallo de consulta permite enviar datos declarados para revisión. Los códigos STARTER, PRO y ENTERPRISE no muestran tarifas en esta vista.
+- `/activar-empresa`: entrada canónica para invitaciones nuevas y anteriores. Permite crear una contraseña y aceptar los documentos legales vigentes cuando el expediente lo requiere. El fragmento de invitación se retira de la dirección al cargar la vista.
+- `/pagos/retorno`: orienta al usuario para volver a la app. El servidor confirma el pago y el estado del pedido.
 - `/gimnasios` y `/gimnasios/ficha?gym=...`: información publicada por cada gimnasio.
 - `/descargar`: archivo Android habilitado únicamente si coincide con el tamaño y SHA-256 de `src/core/models/ReleaseInfo.ts`.
 - `/contacto`: orientación a afiliación, directorio y gestión de cuenta.
@@ -43,4 +45,6 @@ npm run build
 npm run dev
 ```
 
-`npm run build` ejecuta Astro check y después el build. Las capturas y pruebas manuales deben distinguir respuestas públicas reales de datos sintéticos de QA. No confirmar cambios sin ejecutar las comprobaciones afectadas. Trabajar en la rama `ACOSTA-MEJORAS-Y-ACTUALIZACIONES`; no modificar ni fusionar directamente en main o develop.
+`npm run build` ejecuta Astro check y después genera el sitio estático en `dist/`. La página de descarga exige verificar el tamaño y SHA-256 del artefacto oficial. Para QA renderizada de descarga y retorno usa `scripts/qa-download.mjs` contra un servidor local, con Playwright disponible en el workspace. El script de regeneración del catálogo está en `scripts/generate-ubigeo.py`.
+
+Esta documentación corresponde a `Desarrollo-de-gym-multiempresa`. Los cambios se revisan por PR hacia `develop`. Identifica el SHA de CI y de publicación al validar un entorno. `PUBLIC_ADMIN_PORTAL_URL` tiene prioridad sobre el alias `PUBLIC_ADMIN_URL`, según `src/config/publicUrls.mjs`. Una compilación con API simulada sirve para comprobar la interfaz y los contratos de prueba.
