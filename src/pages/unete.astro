@@ -25,7 +25,7 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
       <ol>
         <li>Completa la solicitud con el RUC y el correo de la persona que administrará la empresa.</li>
         <li>Guarda tu código de seguimiento. El equipo GYM VIP revisará la solicitud.</li>
-        <li>Si se aprueba, inicia sesión con tu correo y la contraseña temporal que recibirás por correo. En el primer acceso deberás cambiarla. Desde el portal podrás registrar tus sedes o elegir una sede ya asignada a tu empresa.</li>
+        <li>Si se aprueba, recibirás un enlace por correo para crear tu contraseña y activar tu acceso. Desde el portal podrás registrar tus sedes o elegir una sede ya asignada a tu empresa.</li>
       </ol>
       <a href="#solicitud">Solicitar afiliación</a>
     </article>
@@ -41,6 +41,25 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
       </p>
 
       <form id="b2b-request-form" data-api-base={API_BASE_URL}>
+        <div class="ruc-lookup">
+          <label for="company-ruc">RUC (11 dígitos) *</label>
+          <div class="ruc-controls">
+            <input
+              type="text"
+              id="company-ruc"
+              name="ruc"
+              required
+              pattern="[0-9]{11}"
+              maxlength="11"
+              inputmode="numeric"
+              autocomplete="off"
+              aria-describedby="ruc-feedback"
+            />
+            <button type="button" class="btn btn-secondary" id="consult-ruc">Consultar RUC</button>
+          </div>
+          <p id="ruc-feedback" class="ruc-feedback" role="status"></p>
+        </div>
+
         <div class="grid-2">
           <label>
             Razón Social *
@@ -51,8 +70,8 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
             <input type="text" name="commercialName" placeholder="Ej. Power Zone Perú" />
           </label>
           <label>
-            RUC (11 dígitos) *
-            <input type="text" name="ruc" required pattern="[0-9]{11}" maxlength="11" placeholder="20601234567" />
+            Dirección fiscal
+            <input type="text" name="address" />
           </label>
           <label>
             Plan SaaS Solicitado *
@@ -67,8 +86,27 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
             <input type="text" name="city" required placeholder="Lima / Arequipa / Trujillo" />
           </label>
           <label>
+            Departamento *
+            <select id="company-department" required>
+              <option value="">Selecciona un departamento</option>
+              <option value="manual">Ingresar distrito manualmente</option>
+            </select>
+          </label>
+          <label>
+            Provincia *
+            <select id="company-province" required disabled>
+              <option value="">Selecciona una provincia</option>
+            </select>
+          </label>
+          <label>
             Distrito *
-            <input type="text" name="district" required placeholder="Miraflores / San Román" />
+            <select id="company-district" required disabled>
+              <option value="">Selecciona un distrito</option>
+            </select>
+          </label>
+          <label hidden>
+            Distrito *
+            <input type="text" name="district" disabled required />
           </label>
           <label>
             Representante / Contacto *
@@ -107,7 +145,7 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
         <button type="submit" class="btn btn-primary" id="submit-b2b-btn">Enviar Solicitud de Afiliación</button>
       </form>
 
-      <div id="b2b-feedback" class="feedback-box" hidden></div>
+      <div id="b2b-feedback" class="feedback-box" role="status" hidden></div>
     </div>
 
     <div class="card tracking-card">
@@ -127,56 +165,139 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
 
 <script>
   import { publicApiUrl } from '../config/publicUrls.mjs';
+  import { createCompanyRucLookup } from '../core/adapters/HttpCompanyRucLookup';
+  import { companyRequestFromForm, isValidCompanyRuc, type CompanyRucLookupErrorCode } from '../core/models/CompanyRequest';
+  import { peruDepartments, peruDistrict, peruDistricts, peruProvinces } from '../core/models/PeruUbigeo';
+  import { CompanyRucForm } from '../core/usecases/CompanyRucForm';
+
   const form = document.getElementById('b2b-request-form') as HTMLFormElement | null;
   const feedback = document.getElementById('b2b-feedback') as HTMLDivElement | null;
   const submitBtn = document.getElementById('submit-b2b-btn') as HTMLButtonElement | null;
 
-  form?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!form || !feedback || !submitBtn) return;
-    const apiBase = form.dataset.apiBase || '';
-    const data = new FormData(form);
-    const payload = {
-      businessName: String(data.get('businessName') || '').trim(),
-      commercialName: String(data.get('commercialName') || '').trim(),
-      ruc: String(data.get('ruc') || '').trim(),
-      city: String(data.get('city') || '').trim(),
-      district: String(data.get('district') || '').trim(),
-      contactName: String(data.get('contactName') || '').trim(),
-      contactEmail: String(data.get('contactEmail') || '').trim(),
-      contactPhone: String(data.get('contactPhone') || '').trim(),
-      branchesCount: Number(data.get('branchesCount') || 1),
-      estimatedMembers: Number(data.get('estimatedMembers') || 0),
-      requestedPlanCode: String(data.get('requestedPlanCode') || 'PRO'),
-      message: String(data.get('message') || '').trim(),
-      legalAccepted: data.get('legalAccepted') === 'on',
-      legalVersion: 'v2.1-2026-11-29',
-    };
+  const ruc = form?.querySelector<HTMLInputElement>('#company-ruc');
+  const lookupBtn = form?.querySelector<HTMLButtonElement>('#consult-ruc');
+  const lookupFeedback = form?.querySelector<HTMLParagraphElement>('#ruc-feedback');
+  const businessName = form?.querySelector<HTMLInputElement>('input[name="businessName"]');
+  const address = form?.querySelector<HTMLInputElement>('input[name="address"]');
+  const department = form?.querySelector<HTMLSelectElement>('#company-department');
+  const province = form?.querySelector<HTMLSelectElement>('#company-province');
+  const district = form?.querySelector<HTMLSelectElement>('#company-district');
+  const manualDistrict = form?.querySelector<HTMLInputElement>('input[name="district"]');
 
-    submitBtn.disabled = true;
-    feedback.hidden = true;
-    try {
-      const resp = await fetch(publicApiUrl(apiBase, '/public/company-requests', import.meta.env.DEV), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const body = await resp.json().catch(() => ({}));
-      if (!resp.ok) {
-        throw new Error(body.message || 'No se pudo registrar la solicitud.');
-      }
-      feedback.hidden = false;
-      feedback.className = 'feedback-box success';
-      feedback.textContent = `Solicitud recibida correctamente. Código de seguimiento: ${body.trackingCode} (Estado: ${body.status}).`;
-      form.reset();
-    } catch (err) {
-      feedback.hidden = false;
-      feedback.className = 'feedback-box error';
-      feedback.textContent = (err as Error).message || 'Error de conexión con la plataforma GYM VIP.';
-    } finally {
-      submitBtn.disabled = false;
+  if (form && feedback && submitBtn && ruc && lookupBtn && lookupFeedback && businessName && address
+      && department && province && district && manualDistrict) {
+    const apiBase = form.dataset.apiBase || '';
+    const lookupFields = { businessName, address };
+    const invalidRuc = 'Revisa los 11 dígitos del RUC, incluido el dígito verificador.';
+    const completeManually = 'Puedes completar la solicitud con los datos de tu empresa.';
+    const locationSort = new Intl.Collator('es-PE');
+    function locationOptions(items: Array<{ code: string; name: string }>) {
+      return [...items].sort((a, b) => locationSort.compare(a.name, b.name))
+        .map(({ code, name }) => new Option(name, code));
     }
-  });
+    department.options[0]?.after(...locationOptions(peruDepartments));
+    const syncDistricts = () => {
+      const districts = peruDistricts(department.value, province.value);
+      district.replaceChildren(new Option('Selecciona un distrito', ''), ...locationOptions(districts));
+      district.disabled = !districts.length;
+    };
+    const syncProvinces = () => {
+      const provinces = peruProvinces(department.value);
+      province.replaceChildren(new Option('Selecciona una provincia', ''), ...locationOptions(provinces));
+      province.disabled = !provinces.length;
+      syncDistricts();
+      const manual = department.value === 'manual';
+      province.closest('label')?.toggleAttribute('hidden', manual);
+      district.closest('label')?.toggleAttribute('hidden', manual);
+      manualDistrict.closest('label')?.toggleAttribute('hidden', !manual);
+      manualDistrict.disabled = !manual;
+    };
+    department.addEventListener('change', syncProvinces);
+    province.addEventListener('change', syncDistricts);
+
+    const lookupErrors: Record<CompanyRucLookupErrorCode, string> = {
+      INVALID_RUC: `El registro fiscal no pudo consultar ese RUC. ${completeManually}`,
+      DOCUMENT_NOT_FOUND: 'El registro fiscal no encontró ese RUC. Revísalo antes de continuar.',
+      RATE_LIMITED: `Espera unos minutos para volver a consultar. ${completeManually}`,
+      PROVIDER_QUOTA_EXCEEDED: `La consulta fiscal no está disponible en este momento. ${completeManually}`,
+      PROVIDER_UNAVAILABLE: `No pudimos consultar el RUC. ${completeManually}`,
+      PROVIDER_INVALID_RESPONSE: `No pudimos recuperar los datos fiscales. ${completeManually}`,
+      PROVIDER_NOT_CONFIGURED: `La consulta fiscal no está disponible en este momento. ${completeManually}`,
+    };
+    const rucForm = new CompanyRucForm(createCompanyRucLookup(apiBase, import.meta.env.DEV), {
+      read: field => lookupFields[field].value,
+      write: (field, value) => { lookupFields[field].value = value; },
+      show: state => {
+        const result = state.kind === 'result' ? state.result : null;
+        const retryable = result && result.code !== 'FOUND' && result.retryable;
+        lookupBtn.setAttribute('aria-disabled', String(state.kind === 'loading' || Boolean(result && !retryable)));
+        lookupBtn.textContent = retryable ? 'Reintentar consulta' : 'Consultar RUC';
+        ruc.setAttribute('aria-invalid', String(state.kind === 'invalid'));
+        if (state.kind === 'invalid') {
+          lookupFeedback.textContent = invalidRuc;
+        } else if (state.kind === 'loading') {
+          lookupFeedback.textContent = 'Consultando RUC…';
+        } else if (result?.code === 'FOUND') {
+          const source = result.source === 'APIPERUDEV' ? 'ApiPeruDev' : 'registro fiscal';
+          const details = [source, result.fiscalStatus, result.fiscalCondition].filter(Boolean).join(' · ');
+          lookupFeedback.textContent = `Consulta fiscal completada (${details}). Revisa los datos antes de enviar.`;
+        } else {
+          lookupFeedback.textContent = result ? lookupErrors[result.code] : '';
+        }
+      },
+    });
+
+    ruc.addEventListener('input', () => {
+      ruc.setCustomValidity('');
+      void rucForm.consult(ruc.value, 'input');
+    });
+    ruc.addEventListener('blur', () => { void rucForm.consult(ruc.value, 'blur'); });
+    lookupBtn.addEventListener('click', () => { void rucForm.consult(ruc.value, 'button'); });
+    businessName.addEventListener('input', () => rucForm.editField('businessName'));
+    address.addEventListener('input', () => rucForm.editField('address'));
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (submitBtn.disabled) return;
+      rucForm.setRuc(ruc.value);
+      const data = new FormData(form);
+      const location = peruDistrict(department.value, province.value, district.value);
+      if (location) data.set('district', location.name);
+      const payload = companyRequestFromForm(data);
+      if (!isValidCompanyRuc(payload.ruc)) {
+        ruc.setCustomValidity(invalidRuc);
+        ruc.reportValidity();
+        return;
+      }
+
+      rucForm.cancelPending();
+      submitBtn.disabled = true;
+      feedback.hidden = true;
+      try {
+        const resp = await fetch(publicApiUrl(apiBase, '/public/company-requests', import.meta.env.DEV), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const body = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw new Error(body.message || 'No se pudo registrar la solicitud.');
+        }
+        feedback.hidden = false;
+        feedback.className = 'feedback-box success';
+        feedback.textContent = `Solicitud recibida correctamente. Código de seguimiento: ${body.trackingCode} (Estado: ${body.status}).`;
+        form.reset();
+        rucForm.setRuc('');
+        syncProvinces();
+      } catch (err) {
+        feedback.hidden = false;
+        feedback.className = 'feedback-box error';
+        feedback.textContent = (err as Error).message || 'Error de conexión con la plataforma GYM VIP.';
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  }
 
   const trackForm = document.getElementById('b2b-track-form') as HTMLFormElement | null;
   const trackInput = document.getElementById('tracking-input') as HTMLInputElement | null;
@@ -205,7 +326,7 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
         EN_REVISION: 'El equipo está revisando la solicitud.',
         OBSERVADA: 'La solicitud requiere revisión adicional. El equipo se comunicará contigo.',
         APROBADA: 'Empresa aprobada. La invitación de activación está pendiente.',
-        INVITACION_ENVIADA: 'Busca las instrucciones de acceso en el correo que registraste. Si hace falta, revisa la carpeta de correo no deseado.',
+        INVITACION_ENVIADA: 'Busca la invitación en el correo que registraste. Si hace falta, revisa la carpeta de correo no deseado.',
         ACTIVADA: 'Tu cuenta está activa. En Empresas y Sedes puedes abrir una sede asignada o registrar una nueva.',
         RECHAZADA: 'La solicitud no fue aprobada.',
         ARCHIVADA: 'La solicitud fue archivada.',
@@ -228,10 +349,23 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
   .saas-subtitle { max-width: 720px; margin: 0 auto; color: var(--text-secondary); }
   .saas-form-section { padding: 0 16px 64px; display: grid; gap: 24px; }
   .form-card, .tracking-card { padding: 28px; }
+  #solicitud { scroll-margin-top: 5.5rem; }
+  .form-desc { margin: 8px 0 24px; }
+  .ruc-lookup { margin-bottom: 16px; }
+  .ruc-controls { display: grid; grid-template-columns: minmax(0, 16rem) max-content; gap: 12px; margin-top: 6px; }
+  .ruc-controls input { min-width: 0; }
+  #consult-ruc[aria-disabled="true"] { cursor: default; opacity: 0.7; }
+  .ruc-feedback:not(:empty) { margin-top: 8px; max-width: 65ch; }
+  @media (max-width: 420px) {
+    .ruc-controls { grid-template-columns: minmax(0, 1fr); }
+    .ruc-controls .btn { justify-self: start; }
+  }
   #active-company-portal[hidden] { display: none; }
   .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 16px; }
   label { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
-  input, select, textarea { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-dark); color: var(--text-primary); }
+  label[hidden] { display: none; }
+  input, select, textarea { padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); font-size: 1rem; }
+  input::placeholder, textarea::placeholder { color: var(--text-muted); }
   .full-width { margin-bottom: 16px; }
   .consent-checkbox { flex-direction: row; align-items: flex-start; gap: 10px; margin-bottom: 18px; }
   .consent-checkbox input { width: auto; margin-top: 4px; }
