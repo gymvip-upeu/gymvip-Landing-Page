@@ -17,6 +17,8 @@ La consulta RUC usa exclusivamente la API pública del backend. Solo completa ra
 
 ## Arquitectura actual
 
+Las páginas públicas muestran las opciones de almacenamiento en una franja inferior durante la primera visita. El visitante puede seguir navegando, aceptar, rechazar o abrir la configuración detallada. La decisión se guarda por versión en el navegador. El permiso de notificaciones se solicita por separado desde la configuración.
+
 | Ubicación | Responsabilidad |
 | --- | --- |
 | `src/pages/`, `src/layouts/` y `src/components/` | Rutas Astro, composición visual e interacción de formularios y directorio. |
