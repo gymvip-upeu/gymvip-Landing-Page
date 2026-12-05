@@ -5,11 +5,30 @@ Este repositorio contiene la web pública de GYM VIP, una plataforma SaaS multie
 ## Rutas y fuentes de verdad
 
 - `/`: propuesta de la plataforma, módulos, recorridos para empresas y socios, directorio y enlace a la app.
-- `/unete`: solicitud empresarial y seguimiento mediante la API pública; una solicitud requiere revisión. Los códigos STARTER, PRO y ENTERPRISE son opciones del contrato, sin tarifas publicadas en esta web.
+- `/unete`: afiliación y seguimiento. El RUC válido de once dígitos dispara la consulta fiscal y completa los datos disponibles. Los selectores dependientes de UBIGEO usan un catálogo reproducible del INEI de 1.890 distritos. Un fallo de consulta permite enviar datos declarados para revisión. Los códigos STARTER, PRO y ENTERPRISE no muestran tarifas en esta vista.
+- `/activar-empresa`: entrada canónica para invitaciones nuevas y anteriores. Permite crear una contraseña y aceptar los documentos legales vigentes cuando el expediente lo requiere. El fragmento de invitación se retira de la dirección al cargar la vista.
+- `/pagos/retorno`: orienta al usuario para volver a la app. El servidor confirma el pago y el estado del pedido.
 - `/gimnasios` y `/gimnasios/ficha?gym=...`: información publicada por cada gimnasio.
 - `/descargar`: archivo Android habilitado únicamente si coincide con el tamaño y SHA-256 de `src/core/models/ReleaseInfo.ts`.
 - `/contacto`: orientación a afiliación, directorio y gestión de cuenta.
 - Las rutas existentes de privacidad, términos, aviso legal, eliminación de cuenta, atribuciones y licencias se conservan.
+
+La consulta RUC usa exclusivamente la API pública del backend. Solo completa razón social y dirección cuando están disponibles y el usuario no las ha editado; cambiar de RUC invalida la respuesta pendiente y evita reutilizar el autocompletado anterior. Encontrar el RUC no acredita la representación del contacto. La aprobación, la autorización del administrador y la activación de su cuenta pertenecen al backend y al portal administrativo.
+
+## Arquitectura actual
+
+Las páginas públicas muestran las opciones de almacenamiento en una franja inferior durante la primera visita. El visitante puede seguir navegando, aceptar, rechazar o abrir la configuración detallada. La decisión se guarda por versión en el navegador. El permiso de notificaciones se solicita por separado desde la configuración.
+
+| Ubicación | Responsabilidad |
+| --- | --- |
+| `src/pages/`, `src/layouts/` y `src/components/` | Rutas Astro, composición visual e interacción de formularios y directorio. |
+| `src/core/models/` | Contratos, validaciones de solicitud, catálogo UBIGEO y metadatos del APK. |
+| `src/core/usecases/` | Obtención del release, solicitud de eliminación y coordinación del autocompletado RUC. |
+| `src/core/ports/` y `src/core/adapters/` | Contratos de repositorio y acceso HTTP/GitHub; los adaptadores de afiliación y activación consumen rutas `/api/v1/public`. |
+| `src/config/publicUrls.mjs` | Orígenes públicos, normalización de URL y resolución del portal administrativo. |
+| `src/styles/global.css` | Tokens y estilos compartidos Dark & Gold. |
+
+Astro genera una salida estática (`output: static`); la interacción del navegador consulta las APIs públicas. La configuración del sitio y la URL de backend embebida en una APK instalada son fuentes distintas: cambiar una variable del portal no modifica esa aplicación.
 
 ## Reglas editoriales permanentes
 
@@ -24,7 +43,7 @@ No inferir una oficina física de las direcciones de los gimnasios. No reutiliza
 | Variable | Uso |
 | --- | --- |
 | `PUBLIC_SITE_URL` | Origen canónico del sitio |
-| `PUBLIC_API_BASE_URL` | API pública; por defecto backend oficial en Render |
+| `PUBLIC_API_BASE_URL` | Origen o prefijo de la API pública; valor predeterminado en `src/config/publicUrls.mjs` |
 | `PUBLIC_ADMIN_URL` | Acceso al portal administrativo |
 | `PUBLIC_ADMIN_PORTAL_URL` | Portal al que dirige el seguimiento de empresas activadas |
 | `PUBLIC_PLATFORM_WHATSAPP_PHONE` | Contacto internacional verificado de la plataforma; si falta o es inválido no se muestra WhatsApp |
@@ -43,4 +62,22 @@ npm run build
 npm run dev
 ```
 
-`npm run build` ejecuta Astro check y después el build. Las capturas y pruebas manuales deben distinguir respuestas públicas reales de datos sintéticos de QA. No confirmar cambios sin ejecutar las comprobaciones afectadas. Trabajar en la rama `ACOSTA-MEJORAS-Y-ACTUALIZACIONES`; no modificar ni fusionar directamente en main o develop.
+`npm run build` ejecuta Astro check y después genera el sitio estático en `dist/`. La página de descarga exige verificar el tamaño y SHA-256 del artefacto oficial. Para QA renderizada de descarga y retorno usa `scripts/qa-download.mjs` contra un servidor local, con Playwright disponible en el workspace. El script de regeneración del catálogo está en `scripts/generate-ubigeo.py`.
+
+| Pruebas disponibles | Alcance |
+| --- | --- |
+| `npm test` | Modelos y casos de uso; RUC inválido, cambios de RUC, respuestas tardías, edición manual, UBIGEO, activación legal, directorio, URL públicas y adaptadores con respuestas controladas. |
+| Workflow de CI | Instalación desde lockfile, auditoría de dependencias, pruebas, rechazo de build con APK no verificable y compilación Astro. El artefacto `publico-dist` es la salida de CI. |
+| `scripts/qa-download.mjs` | Comprobaciones de interfaz de descarga y retorno en un servidor local; requiere Playwright. |
+
+Los metadatos del código declaran Android `1.1.17`, release `v1.1.17-build19`. La disponibilidad se comprueba contra su tamaño y SHA-256; un artefacto inválido bloquea la compilación con `APK_RELEASE_UNAVAILABLE`. Estos metadatos no acreditan una instalación nueva ni el estado de un entorno publicado.
+
+## Pendientes y validación del entorno
+
+- Verificar el recorrido completo de afiliación, aprobación, invitación y activación contra las versiones compatibles de backend, portal administrativo y comunicaciones. Las pruebas con HTTP simulado acreditan el contrato ensayado.
+- Probar CORS y preflight desde el origen público real, junto con la separación de rutas administrativas. Una respuesta HTTP directa no verifica el acceso desde el navegador.
+- Revisar errores y reintentos de RUC, caducidad del enlace y cambios de documentos legales con contenido realista en escritorio y móvil.
+- Comprobar la descarga e instalación del APK verificado y la correspondencia entre build, firma y backend instalado antes de declarar una entrega móvil.
+- Identificar el SHA de CI y el SHA publicado por separado. Esta actualización documental no ejecuta un despliegue ni acredita un envío de invitación real; la publicación requiere su propia evidencia.
+
+Esta documentación corresponde a `Desarrollo-de-gym-multiempresa`. Los cambios se revisan por PR hacia `develop`. Identifica el SHA de CI y de publicación al validar un entorno. `PUBLIC_ADMIN_PORTAL_URL` tiene prioridad sobre el alias `PUBLIC_ADMIN_URL`, según `src/config/publicUrls.mjs`. Una compilación con API simulada sirve para comprobar la interfaz y los contratos de prueba.

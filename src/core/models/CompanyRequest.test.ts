@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateCompanyRequest } from './CompanyRequest.ts';
+import { companyRequestFromForm, validateCompanyRequest } from './CompanyRequest.ts';
 
 test('validateCompanyRequest exige RUC de 11 dígitos y consentimiento legal explícito', () => {
   const errors = validateCompanyRequest({
@@ -21,7 +21,7 @@ test('validateCompanyRequest exige RUC de 11 dígitos y consentimiento legal exp
 test('validateCompanyRequest aprueba solicitud empresarial B2B completa', () => {
   const errors = validateCompanyRequest({
     businessName: 'Fit Club Perú SAC',
-    ruc: '20601234567',
+    ruc: '20601234565',
     city: 'Juliaca',
     district: 'San Román',
     contactName: 'María Torres',
@@ -34,4 +34,48 @@ test('validateCompanyRequest aprueba solicitud empresarial B2B completa', () => 
     legalVersion: 'v2.0-2026',
   });
   assert.deepEqual(errors, []);
+});
+
+test('validateCompanyRequest rechaza un RUC de once dígitos con checksum incorrecto', () => {
+  assert.ok(validateCompanyRequest({ ruc: '20601234567' }).some(error => error.includes('dígito verificador')));
+});
+
+test('la solicitud conserva dirección, ubicación, contacto y consentimiento declarado sin evidencia fiscal', () => {
+  const data = new FormData();
+  for (const [name, value] of Object.entries({
+    ruc: '20601234565',
+    businessName: ' Gimnasio de prueba SAC ',
+    commercialName: ' Gimnasio de prueba ',
+    address: ' Av. de prueba 123 ',
+    city: ' Lima ',
+    district: ' Surco ',
+    contactName: ' Contacto de prueba ',
+    contactEmail: 'prueba@example.test',
+    contactPhone: '+51 951 222 333',
+    requestedPlanCode: 'STARTER',
+    branchesCount: '2',
+    estimatedMembers: '75',
+    message: ' Consulta de prueba ',
+    legalAccepted: 'on',
+    fiscalStatus: 'ACTIVO',
+    fiscalCondition: 'HABIDO',
+  })) data.set(name, value);
+
+  assert.deepEqual(companyRequestFromForm(data), {
+    ruc: '20601234565',
+    businessName: 'Gimnasio de prueba SAC',
+    commercialName: 'Gimnasio de prueba',
+    address: 'Av. de prueba 123',
+    city: 'Lima',
+    district: 'Surco',
+    contactName: 'Contacto de prueba',
+    contactEmail: 'prueba@example.test',
+    contactPhone: '+51 951 222 333',
+    requestedPlanCode: 'STARTER',
+    branchesCount: 2,
+    estimatedMembers: 75,
+    message: 'Consulta de prueba',
+    legalAccepted: true,
+    legalVersion: 'v2.1-2026-11-29',
+  });
 });

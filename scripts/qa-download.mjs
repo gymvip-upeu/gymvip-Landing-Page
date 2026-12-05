@@ -14,10 +14,32 @@ await mkdir(evidence, { recursive: true });
 const browser = await chromium.launch({ headless: true, ...(process.platform === 'win32' ? { channel: 'msedge' } : {}) });
 const results = [];
 try {
-  for (const width of [390, 1440]) {
-    const page = await browser.newPage({ viewport: { width, height: 920 } });
+  for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [1440, 920]]) {
+    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });
+    page.setDefaultTimeout(15000);
     await page.goto(new URL('/descargar', base).href, { waitUntil: 'networkidle' });
+    const notice = page.getByRole('region', { name: 'Preferencias de privacidad' });
+    assert.ok(await notice.isVisible());
+    assert.equal(await page.locator('dialog[open]').count(), 0);
+    const bounds = await notice.boundingBox();
+    assert.ok(bounds && bounds.height <= height / 4 + 1 && bounds.width >= width - 20);
+    assert.ok(Math.abs(bounds.y + bounds.height - height) <= 1, 'El aviso debe aparecer al pie de la pantalla.');
+    const configure = notice.getByRole('button', { name: 'Configurar' });
+    await configure.click();
+    assert.ok(await page.getByRole('dialog').isVisible());
+    await page.keyboard.press('Escape');
+    assert.ok(await configure.evaluate(button => button === document.activeElement));
     await page.getByRole('button', { name: 'Rechazar opcionales', exact: true }).click();
+    await page.reload();
+    assert.ok(await notice.isHidden());
+    await page.getByRole('button', { name: 'Privacidad y permisos' }).click();
+    assert.ok(await page.getByRole('dialog').isVisible());
+    assert.equal(await page.locator('#optional-storage').isChecked(), false);
+    await page.locator('#optional-storage').check();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Privacidad y permisos' }).click();
+    assert.equal(await page.locator('#optional-storage').isChecked(), false);
+    await page.keyboard.press('Escape');
     await page.locator('dialog[open]').waitFor({ state: 'hidden' });
     await page.evaluate(() => document.fonts.ready);
     const text = await page.locator('body').innerText();
