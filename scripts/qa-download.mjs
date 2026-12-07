@@ -29,7 +29,31 @@ try {
     assert.ok(await page.getByRole('dialog').isVisible());
     await page.keyboard.press('Escape');
     assert.ok(await configure.evaluate(button => button === document.activeElement));
+    const scrollBeforeConsent = await page.evaluate(() => window.scrollY);
     await page.getByRole('button', { name: 'Rechazar opcionales', exact: true }).click();
+    const coveredText = await page.evaluate(() => {
+      const button = document.querySelector('#open-browser-privacy');
+      const bounds = button.getBoundingClientRect();
+      let covered = 0;
+      for (const root of document.querySelectorAll('main, footer')) {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+          if (!node.textContent.trim()) continue;
+          const range = document.createRange(); range.selectNodeContents(node);
+          for (const rect of range.getClientRects()) {
+            if (Math.min(rect.right, bounds.right) > Math.max(rect.left, bounds.left)
+              && Math.min(rect.bottom, bounds.bottom) > Math.max(rect.top, bounds.top)) covered++;
+          }
+        }
+      }
+      return covered;
+    });
+    assert.equal(coveredText, 0, 'El acceso de privacidad no debe tapar el contenido.');
+    assert.ok(Math.abs(await page.evaluate(() => window.scrollY) - scrollBeforeConsent) <= 2,
+      'Guardar el primer consentimiento no debe desplazar la página.');
+    assert.equal(await page.locator('main').evaluate(main => main === document.activeElement), true,
+      'El foco inicial debe volver al contenido visible, no al pie fuera de pantalla.');
     await page.reload();
     assert.ok(await notice.isHidden());
     await page.getByRole('button', { name: 'Privacidad y permisos' }).click();
