@@ -36,6 +36,16 @@ GYM VIP es la plataforma tecnológica; un gimnasio publicado es una empresa del 
 
 Los conteos de portada se calculan en el navegador a partir de `GET /api/v1/public/gyms`, sin credenciales: perfiles únicos y sedes únicas publicadas. No representan clientes privados, suscripciones ni socios. Una respuesta vacía muestra cero; un fallo de red o de contrato oculta los conteos e informa que no están disponibles. Los nombres y las ubicaciones recibidos se insertan como texto.
 
+## Planes y solicitud empresarial
+
+La sección `/#planes` consulta `GET /api/v1/public/saas-plans` sin credenciales y muestra únicamente planes activos: tarifas mensual/anual PEN, límites de sedes y cuentas de personal y comisión de plataforma. No se usan precios fijos de respaldo ni se interpretan límites ausentes como ilimitados. El contrato rechaza importes, límites, módulos o códigos inválidos; los estados de carga, catálogo vacío y consulta fallida tienen mensajes y reintentos propios.
+
+`/unete?plan=CODIGO#solicitud` conserva la elección solo si figura en el catálogo activo. El selector carga ese mismo contrato y bloquea el envío si no hay una opción válida. El código se conserva en el payload, sin sustituir planes configurables por PRO. Un enlace nunca envía la solicitud automáticamente. El flujo RUC, ubicación, consentimiento, seguimiento y activación de contacto continúa vigente. Solicitar un plan no cobra, no activa la empresa y no sustituye la aprobación autorizada.
+
+El modelo `SaasPlan` y el puerto `ISaasPlanRepository` están separados del navegador; `HttpSaasPlanRepository` implementa el acceso público y los componentes Astro presentan el catálogo y la elección usando texto seguro. Los precios SaaS se distinguen de membresías de cada gimnasio. Este corte no ofrece demo autónoma, duración de prueba, cobros reales ni emisión fiscal certificada.
+
+`node scripts/qa-plans.mjs` comprueba el recorrido a 390/1440 px, selección y envío B2B interceptado, rechazo de planes inactivos/ajenos, errores/vacíos/reintentos y texto no confiable. Usa exclusivamente un servidor local y respuestas sintéticas; no crea empresas ni consume consultas fiscales reales. En CI, Playwright está fijado a 1.65.1 y estas pruebas se ejecutan contra la salida estática construida; sus capturas y resultados se publican como `qa-planes`. El puerto local predeterminado es 4324 y puede cambiarse con `QA_BASE_URL`.
+
 No inferir una oficina física de las direcciones de los gimnasios. No reutilizar como fuente comercial los componentes antiguos de membresías, promociones, testimonios o sede única que la portada ya no importa. La identidad visual conserva los tokens Dark & Gold de `src/styles/global.css`.
 
 ## Configuración pública
