@@ -1,0 +1,45 @@
+---
+import { resolvePublicUrls } from '../config/publicUrls.mjs';
+const apiBase = resolvePublicUrls(import.meta.env).apiBase;
+---
+<section class="trial-policy" data-trial-policy data-api-base={apiBase} aria-labelledby="trial-policy-title" aria-busy="true">
+  <h3 id="trial-policy-title">Condiciones de prueba empresarial</h3>
+  <p role="status" data-trial-status>Consultando las condiciones de prueba…</p>
+  <div data-trial-details hidden>
+    <p data-trial-duration></p>
+    <p>Requiere aprobación y activación del contacto. La fecha de vencimiento exacta se confirma en la licencia. Sin renovación automática.</p>
+  </div>
+  <button type="button" class="btn btn-secondary" data-trial-retry hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 6M4 12l2 6a7 7 0 0 0 12-1" /></svg><span>Volver a consultar condiciones</span></button>
+  <noscript>Solicita una evaluación para confirmar las condiciones de prueba. La solicitud no activa tu empresa.</noscript>
+</section>
+<script>
+  import { createSaasTrialPolicyRepository } from '../core/adapters/HttpSaasTrialPolicyRepository';
+  for (const root of document.querySelectorAll<HTMLElement>('[data-trial-policy]')) {
+    const status = root.querySelector<HTMLElement>('[data-trial-status]')!;
+    const details = root.querySelector<HTMLElement>('[data-trial-details]')!;
+    const duration = root.querySelector<HTMLElement>('[data-trial-duration]')!;
+    const retry = root.querySelector<HTMLButtonElement>('[data-trial-retry]')!;
+    const repository = createSaasTrialPolicyRepository(root.dataset.apiBase!, import.meta.env.DEV);
+    const load = async () => {
+      root.setAttribute('aria-busy', 'true'); retry.hidden = true; details.hidden = true;
+      status.textContent = 'Consultando las condiciones de prueba…';
+      try {
+        const policy = await repository.read(AbortSignal.timeout(15000));
+        duration.textContent = `Duración inicial predeterminada: ${policy.defaultDurationDays} días desde el alta de la licencia.`;
+        details.hidden = false; status.textContent = 'Condiciones consultadas de la plataforma.';
+      } catch {
+        status.textContent = 'No pudimos consultar las condiciones de prueba. Puedes seguir comparando planes o solicitar una evaluación.';
+        retry.hidden = false;
+      } finally { root.setAttribute('aria-busy', 'false'); }
+    };
+    retry.addEventListener('click', () => { void load(); }); void load();
+  }
+</script>
+<style>
+  .trial-policy { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color); }
+  h3 { font-size: 1.15rem; line-height: 1.4; margin-bottom: .75rem; }
+  p, noscript { color: var(--text-secondary); font-size: .95rem; line-height: 1.65; max-width: 75ch; overflow-wrap: anywhere; }
+  [data-trial-details] { display: grid; gap: .5rem; margin-top: .75rem; }
+  .btn { margin-top: 1rem; gap: .65rem; white-space: normal; text-align: start; }
+  [hidden] { display: none; }
+</style>

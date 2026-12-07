@@ -1,5 +1,6 @@
 ---
 import { resolvePublicUrls } from '../config/publicUrls.mjs';
+import SaasTrialPolicy from './SaasTrialPolicy.astro';
 const apiBase = resolvePublicUrls(import.meta.env).apiBase;
 ---
 <section id="planes" class="container saas-pricing" data-saas-plans data-api-base={apiBase} aria-labelledby="saas-pricing-title" aria-busy="true">
@@ -8,6 +9,7 @@ const apiBase = resolvePublicUrls(import.meta.env).apiBase;
   <ul class="plan-list" data-plan-list></ul>
   <button type="button" class="btn btn-secondary" data-plans-retry hidden>Volver a consultar planes</button>
   <p class="pricing-note">Tarifas configuradas en soles (PEN). La comisión de plataforma se muestra por separado; consulta las condiciones y los cargos de la pasarela antes de contratar. Solicitar un plan no genera un cobro ni activa la empresa: requiere revisión y activación del contacto.</p>
+  <SaasTrialPolicy />
   <noscript>Activa JavaScript para consultar precios vigentes. También puedes <a href="/unete">solicitar información sobre la afiliación</a>.</noscript>
   <template data-plan-template><li><article class="plan">
     <h3 data-plan-name></h3><p class="plan-description" data-plan-description></p>

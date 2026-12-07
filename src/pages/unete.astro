@@ -2,6 +2,7 @@
 import { resolvePublicUrls } from '../config/publicUrls.mjs';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SaasPlanSelect from '../components/SaasPlanSelect.astro';
+import SaasTrialPolicy from '../components/SaasTrialPolicy.astro';
 
 const API_BASE_URL = resolvePublicUrls(import.meta.env).apiBase;
 const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
@@ -29,6 +30,7 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
         <li>Si se aprueba, recibirás un enlace por correo para crear tu contraseña y activar tu acceso. Desde el portal podrás registrar tus sedes o elegir una sede ya asignada a tu empresa.</li>
       </ol>
       <a href="#solicitud">Solicitar afiliación</a>
+      <SaasTrialPolicy />
     </article>
   </section>
 

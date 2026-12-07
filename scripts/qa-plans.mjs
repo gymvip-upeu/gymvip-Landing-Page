@@ -22,9 +22,13 @@ const browser = await chromium.launch({ headless: true, ...(process.platform ===
 const results = [];
 async function fixture(width, initial = 'normal') {
   const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
-  const state = { scenario: initial, submission: 'normal', tracking: 'normal', submissions: [], errors: [] };
+  const state = { scenario: initial, trial: 'normal', submission: 'normal', tracking: 'normal', submissions: [], errors: [] };
   await context.route('**/*', async route => {
     const req = route.request(), url = new URL(req.url());
+    if (url.pathname === '/api/v1/public/saas-trial-policy') return route.fulfill({ status: state.trial === 'error' ? 503 : 200,
+      json: state.trial === 'error' ? { message: 'SQL password https://private.example/token' } : {
+        defaultDurationDays: 14, startsAt: 'LICENSE_CREATION', approvalRequired: true,
+        contactActivationRequired: true, automaticRenewal: state.trial === 'invalid' } });
     if (url.pathname === '/api/v1/public/saas-plans') {
       const data = state.scenario === 'label' ? [starter] : state.scenario === 'empty' ? [] : state.scenario === 'invalid' ? [{ ...starter, maxUsers: null }]
         : state.scenario === 'text' ? [{ ...starter, name: '<img src=x onerror=alert(1)> ' + 'Nombre extenso '.repeat(7), description: '<script>alert(1)</script>' }] : plans;
@@ -63,6 +67,9 @@ try {
     const section = page.locator('[data-saas-plans]');
     await section.waitFor({ timeout: 4000 });
     await page.waitForFunction(() => document.querySelectorAll('[data-plan-list] > li').length === 3);
+    await page.locator('[data-trial-details]:not([hidden])').waitFor({ timeout: 4000 });
+    assert.match(await page.locator('[data-trial-policy]').innerText(), /14 días desde el alta de la licencia/);
+    assert.match(await page.locator('[data-trial-policy]').innerText(), /Sin renovación automática/);
     const reject = page.getByRole('button', { name: 'Rechazar opcionales', exact: true });
     if (await reject.isVisible()) await reject.click();
     assert.match(await section.innerText(), /149[,.]50/); assert.match(await section.innerText(), /3[,.]5\s?%/);
@@ -70,6 +77,8 @@ try {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await section.evaluate(e => e.scrollIntoView({ block: 'start', behavior: 'instant' }));
     await page.screenshot({ path: `${out}/planes-${width}.png` });
+    await page.locator('[data-trial-policy]').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${out}/prueba-${width}.png` });
     const request = section.getByRole('link', { name: 'Solicitar este plan: Una sede', exact: true });
     await request.waitFor({ timeout: 4000 });
     await request.focus(); assert.equal(await request.evaluate(e => e === document.activeElement), true);
@@ -79,6 +88,7 @@ try {
     }), true, 'La acción del plan debe quedar visible y sin elementos que la tapen.');
     await request.click();
     await page.waitForFunction(() => document.querySelector('[name="requestedPlanCode"]')?.value === 'STARTER');
+    await page.locator('[data-trial-details]:not([hidden])').waitFor({ timeout: 4000 });
     assert.match(await page.locator('#selected-plan-details').innerText(), /8 cuentas de personal/);
     assert.equal(await page.locator('option[value="INACTIVE"]').count(), 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -100,6 +110,20 @@ try {
     }
     assert.deepEqual(state.errors, []); results.push({ width, scenario: 'comparison-selection', passed: true }); await context.close();
   }
+  for (const mode of ['error', 'invalid']) {
+    const { context, page, state } = await fixture(390); state.trial = mode;
+    await page.goto(base + '/#planes');
+    await page.locator('[data-trial-retry]:not([hidden])').waitFor({ timeout: 5000 });
+    await page.waitForFunction(() => document.querySelectorAll('[data-plan-list] > li').length === 3);
+    assert.equal(await page.locator('[data-plan-list] > li').count(), 3);
+    assert.equal(await page.locator('[data-trial-details]').isVisible(), false);
+    assert.doesNotMatch(await page.locator('[data-trial-policy]').innerText(), /14 días|SQL|private\.example|password/);
+    state.trial = 'normal'; await page.locator('[data-trial-retry]').click();
+    await page.locator('[data-trial-details]:not([hidden])').waitFor({ timeout: 4000 });
+    assert.match(await page.locator('[data-trial-policy]').innerText(), /14 días desde el alta de la licencia/);
+    assert.equal(state.submissions.length, 0); assert.deepEqual(state.errors, []);
+    results.push({ width: 390, scenario: 'trial-policy-' + mode, passed: true }); await context.close();
+  }
   for (const scenario of ['empty', 'error', 'invalid']) {
     const { context, page, state } = await fixture(390, scenario);
     await page.goto(base + '/#planes'); const retry = page.locator('[data-plans-retry]'); await retry.waitFor();
@@ -115,12 +139,31 @@ try {
     results.push({ width: 390, scenario, passed: true }); await context.close();
   }
   {
+    const { context, page, state } = await fixture(390); state.trial = 'error';
+    await page.goto(base + '/unete?plan=STARTER');
+    await page.locator('[data-trial-retry]:not([hidden])').waitFor({ timeout: 5000 });
+    await page.waitForFunction(() => document.querySelector('[name="requestedPlanCode"]')?.value === 'STARTER');
+    const reject = page.getByRole('button', { name: 'Rechazar opcionales', exact: true });
+    if (await reject.isVisible()) await reject.click();
+    await page.locator('[name="ruc"]').fill('20601234565');
+    await page.getByText(/Consulta fiscal completada/).waitFor();
+    for (const [name, value] of Object.entries({ city: 'Lima', contactName: 'Contacto QA', contactEmail: 'qa@example.test', contactPhone: '999999999' })) await page.locator(`input[name="${name}"]`).fill(value);
+    await page.locator('#company-department').selectOption('manual');
+    await page.locator('input[name="district"]').fill('Distrito sintético');
+    await page.locator('[name="legalAccepted"]').check();
+    await page.getByRole('button', { name: 'Enviar Solicitud de Afiliación', exact: true }).click();
+    await page.getByText(new RegExp(trackingCode)).waitFor();
+    assert.equal(state.submissions.length, 1); assert.equal(state.submissions[0].requestedPlanCode, 'STARTER');
+    assert.equal(await page.locator('[data-trial-details]').isVisible(), false);
+    assert.deepEqual(state.errors, []); results.push({ width: 390, scenario: 'trial-failure-does-not-block-affiliation', passed: true }); await context.close();
+  }
+  {
     const { context, page, state } = await fixture(390, 'text');
     await page.goto(base + '/#planes');
     const section = page.locator('[data-saas-plans]');
     await page.locator('[data-plan-list] > li').waitFor();
     assert.match(await section.innerText(), /<img src=x/);
-    assert.equal(await section.locator('img, script').count(), 0);
+    assert.equal(await section.locator('[data-plan-list]').locator('img, script').count(), 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     assert.deepEqual(state.errors, []); results.push({ width: 390, scenario: 'untrusted-long-text', passed: true }); await context.close();
   }
