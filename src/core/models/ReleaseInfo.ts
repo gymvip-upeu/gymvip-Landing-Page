@@ -17,14 +17,14 @@ export interface ReleaseInfo {
 }
 
 export const OFFICIAL_RELEASE_METADATA: Omit<ReleaseInfo, 'downloadUrl' | 'isAvailable' | 'availabilityStatus' | 'statusMessage'> = {
-  version: '1.1.17',
-  releaseTag: 'v1.1.17-build19',
-  releaseDate: '2 de diciembre de 2026',
+  version: '1.1.18',
+  releaseTag: 'v1.1.18-build20',
+  releaseDate: '7 de diciembre de 2026',
   minAndroid: 'Android 7.0 (Nougat, API 24) o superior',
-  apkName: 'GYM_VIP_1.1.17_build19.apk',
-  apkSizeBytes: 36756288,
+  apkName: 'GYM_VIP_1.1.18_build20.apk',
+  apkSizeBytes: 36831893,
   apkSizeFormatted: '35.1 MiB',
-  sha256: '30B1D99AB1AE67C05CB826C4B2D888ED90F698A279B7FFD52C08E319D545C8C0',
+  sha256: 'A28A051FEEB205DCE577B3FC76EE8661546220A80CF8692CDCDA006FBBE671EB',
   signatureScheme: 'APK Signature Scheme v2 & v3 (Firma Oficial CN=GYM VIP Mobile)',
   backendUrl: 'https://gymvip-api-pilot.salmonwave-b60d55e2.westus.azurecontainerapps.io',
   instructions: [
