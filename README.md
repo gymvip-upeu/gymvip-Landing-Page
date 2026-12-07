@@ -70,7 +70,7 @@ npm run dev
 | Workflow de CI | Instalación desde lockfile, auditoría de dependencias, pruebas, rechazo de build con APK no verificable y compilación Astro. El artefacto `publico-dist` es la salida de CI. |
 | `scripts/qa-download.mjs` | Comprobaciones de interfaz de descarga y retorno en un servidor local; requiere Playwright. |
 
-Los metadatos del código declaran Android `1.1.17`, release `v1.1.17-build19`. La disponibilidad se comprueba contra su tamaño y SHA-256; un artefacto inválido bloquea la compilación con `APK_RELEASE_UNAVAILABLE`. Estos metadatos no acreditan una instalación nueva ni el estado de un entorno publicado.
+Los metadatos del código declaran Android `1.1.18`, release `v1.1.18-build20`. La disponibilidad se comprueba contra su tamaño y SHA-256; un artefacto inválido bloquea la compilación con `APK_RELEASE_UNAVAILABLE`. Estos metadatos no acreditan una instalación nueva ni el estado de un entorno publicado.
 
 ## Pendientes y validación del entorno
 
@@ -81,3 +81,9 @@ Los metadatos del código declaran Android `1.1.17`, release `v1.1.17-build19`. 
 - Identificar el SHA de CI y el SHA publicado por separado. Esta actualización documental no ejecuta un despliegue ni acredita un envío de invitación real; la publicación requiere su propia evidencia.
 
 Esta documentación corresponde a `Desarrollo-de-gym-multiempresa`. Los cambios se revisan por PR hacia `develop`. Identifica el SHA de CI y de publicación al validar un entorno. `PUBLIC_ADMIN_PORTAL_URL` tiene prioridad sobre el alias `PUBLIC_ADMIN_URL`, según `src/config/publicUrls.mjs`. Una compilación con API simulada sirve para comprobar la interfaz y los contratos de prueba.
+
+## Descarga de fase 0
+
+El paquete Android build 20 publicado en GitHub tiene 36.831.893 bytes y SHA-256 `a28a051feeb205dce577b3fc76ee8661546220a80cf8692cdcda006fbbe671eb`. Conserva la firma oficial v2/v3 de build 19 y el binario fija Azure. Las pruebas de metadatos rechazan versiones/digests alterados, activos duplicados, borradores y archivos incompletos. La compilación de producción solo habilita la descarga cuando verifica el artefacto oficial.
+
+La nueva referencia se publica por PR hacia develop. Cambiar estos metadatos localmente no acredita que Vercel ya haya desplegado esa referencia, ni una instalación o notificación recibida en el teléfono.
