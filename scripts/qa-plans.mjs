@@ -16,12 +16,13 @@ const plans = [starter, { ...starter, code: 'PRO', name: 'Multisede', maxBranche
   { ...starter, code: 'BUSINESS', name: 'Plan configurable', maxBranches: 25, maxUsers: 150, monthlyFeePen: 749 },
   { ...starter, code: 'INACTIVE', name: 'No publicar', isActive: false }];
 const configuredCode = 'B'.repeat(40);
+const trackingCode = 'GYM-' + 'A'.repeat(28);
 plans[2].code = configuredCode;
 const browser = await chromium.launch({ headless: true, ...(process.platform === 'win32' ? { channel: 'msedge' } : {}) });
 const results = [];
 async function fixture(width, initial = 'normal') {
   const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
-  const state = { scenario: initial, submissions: [], errors: [] };
+  const state = { scenario: initial, submission: 'normal', tracking: 'normal', submissions: [], errors: [] };
   await context.route('**/*', async route => {
     const req = route.request(), url = new URL(req.url());
     if (url.pathname === '/api/v1/public/saas-plans') {
@@ -32,8 +33,14 @@ async function fixture(width, initial = 'normal') {
     if (url.pathname === '/api/v1/public/company-ruc/lookup') return route.fulfill({ json: { success: true, code: 'FOUND', ruc: '20601234565', businessName: 'QA Sintética SAC', address: 'Dirección sintética', fiscalStatus: 'ACTIVO', fiscalCondition: 'HABIDO', source: 'APIPERUDEV' } });
     if (url.pathname === '/api/v1/public/company-requests' && req.method() === 'POST') {
       state.submissions.push(req.postDataJSON());
-      return route.fulfill({ json: { trackingCode: 'GYM-QA-SYNTHETIC', status: 'RECIBIDA' } });
+      if (state.submission === 'incomplete') return route.fulfill({ json: { status: 'RECIBIDA' } });
+      if (state.submission === 'truncated') return route.fulfill({ json: { trackingCode: trackingCode.slice(0, -1), status: 'RECIBIDA' } });
+      if (state.submission === 'private-error') return route.fulfill({ status: 503, json: { message: 'SQL password https://internal.example/token' } });
+      return route.fulfill({ json: { trackingCode, status: 'RECIBIDA' } });
     }
+    if (url.pathname.startsWith('/api/v1/public/company-requests/')) return route.fulfill(state.tracking === 'private-error'
+      ? { status: 503, json: { message: 'SQL password https://internal.example/token' } }
+      : { json: { status: state.tracking === 'unknown' ? 'ACTIVADA<script>' : 'ACTIVADA' } });
     if (url.pathname.startsWith('/api/')) return route.fulfill({ json: [] });
     if (url.origin !== new URL(base).origin || !['GET', 'HEAD'].includes(req.method())) return route.abort();
     return route.continue();
@@ -86,7 +93,7 @@ try {
       await page.locator('input[name="district"]').fill('Distrito sintético');
       await page.locator('[name="legalAccepted"]').check();
       await page.getByRole('button', { name: 'Enviar Solicitud de Afiliación', exact: true }).click();
-      await page.getByText(/GYM-QA-SYNTHETIC/).waitFor();
+      await page.getByText(new RegExp(trackingCode)).waitFor();
       assert.equal(state.submissions.length, 1); assert.equal(state.submissions[0].requestedPlanCode, configuredCode);
       assert.equal(await page.locator('[name="requestedPlanCode"]').inputValue(), '');
       assert.equal(await page.locator('#selected-plan-details').isVisible(), false);
@@ -116,6 +123,35 @@ try {
     assert.equal(await section.locator('img, script').count(), 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     assert.deepEqual(state.errors, []); results.push({ width: 390, scenario: 'untrusted-long-text', passed: true }); await context.close();
+  }
+  for (const mode of ['truncated', 'incomplete', 'private-error']) {
+    const { context, page, state } = await fixture(390); state.submission = mode;
+    await page.goto(base + '/unete?plan=STARTER');
+    await page.waitForFunction(() => document.querySelector('[name="requestedPlanCode"]')?.value === 'STARTER');
+    const reject = page.getByRole('button', { name: 'Rechazar opcionales', exact: true }); if (await reject.isVisible()) await reject.click();
+    await page.locator('[name="ruc"]').fill('20601234565'); await page.getByText(/Consulta fiscal completada/).waitFor();
+    for (const [name, value] of Object.entries({ city: 'Lima', contactName: 'Contacto QA', contactEmail: 'qa@example.test', contactPhone: '999999999' })) await page.locator(`input[name="${name}"]`).fill(value);
+    await page.locator('#company-department').selectOption('manual'); await page.locator('input[name="district"]').fill('Distrito sintético'); await page.locator('[name="legalAccepted"]').check();
+    await page.getByRole('button', { name: 'Enviar Solicitud de Afiliación', exact: true }).click();
+    const feedback = page.locator('#b2b-feedback'); await feedback.waitFor();
+    assert.match(await feedback.innerText(), /No pudimos confirmar/);
+    assert.doesNotMatch(await feedback.innerText(), /undefined|SQL|internal\.example|password/);
+    assert.equal(await page.locator('[name="ruc"]').inputValue(), '20601234565');
+    assert.equal(state.submissions.length, 1);
+    await feedback.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${out}/recepcion-${mode}-390.png` });
+    state.tracking = 'normal';
+    await page.locator('#tracking-input').fill(trackingCode);
+    await page.getByRole('button', { name: 'Consultar Estado', exact: true }).click();
+    await page.locator('#track-result').waitFor();
+    assert.match(await page.locator('#track-result').innerText(), /Tu cuenta está activa/);
+    assert.equal(await page.locator('#active-company-portal').isVisible(), true);
+    state.tracking = mode === 'incomplete' ? 'unknown' : 'private-error';
+    await page.getByRole('button', { name: 'Consultar Estado', exact: true }).click();
+    await page.getByText('No pudimos confirmar el estado de la solicitud. Vuelve a consultarlo en unos momentos.', { exact: true }).waitFor();
+    assert.doesNotMatch(await page.locator('#track-result').innerText(), /SQL|internal\.example|password/);
+    assert.equal(await page.locator('#active-company-portal').isVisible(), false);
+    assert.deepEqual(state.errors, []); results.push({ width: 390, scenario: 'submission-' + mode, passed: true }); await context.close();
   }
   const { context, page, state } = await fixture(390);
   await page.goto(base + '/unete?plan=%3Cscript%3E');
