@@ -1,6 +1,7 @@
 ---
 import { resolvePublicUrls } from '../config/publicUrls.mjs';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import SaasPlanSelect from '../components/SaasPlanSelect.astro';
 
 const API_BASE_URL = resolvePublicUrls(import.meta.env).apiBase;
 const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
@@ -73,14 +74,7 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
             Dirección fiscal
             <input type="text" name="address" />
           </label>
-          <label>
-            Plan SaaS Solicitado *
-            <select name="requestedPlanCode" required>
-              <option value="STARTER">STARTER</option>
-              <option value="PRO" selected>PRO</option>
-              <option value="ENTERPRISE">ENTERPRISE</option>
-            </select>
-          </label>
+          <SaasPlanSelect />
           <label>
             Ciudad *
             <input type="text" name="city" required placeholder="Lima / Arequipa / Trujillo" />

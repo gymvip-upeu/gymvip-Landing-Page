@@ -1,3 +1,5 @@
+import { isSaasPlanCode } from './SaasPlan';
+
 export interface CompanyRequestPayload {
   businessName: string;
   commercialName?: string;
@@ -10,7 +12,7 @@ export interface CompanyRequestPayload {
   contactPhone: string;
   branchesCount: number;
   estimatedMembers: number;
-  requestedPlanCode: 'STARTER' | 'PRO' | 'ENTERPRISE';
+  requestedPlanCode: string;
   message?: string;
   legalAccepted: boolean;
   legalVersion: string;
@@ -39,7 +41,7 @@ export function companyRequestFromForm(data: FormData): CompanyRequestPayload {
     contactPhone: text('contactPhone'),
     branchesCount: Number(text('branchesCount') || 1),
     estimatedMembers: Number(text('estimatedMembers') || 0),
-    requestedPlanCode: plan === 'STARTER' || plan === 'ENTERPRISE' ? plan : 'PRO',
+    requestedPlanCode: plan,
     message: text('message'),
     legalAccepted: data.get('legalAccepted') === 'on',
     legalVersion: 'v2.1-2026-11-29',
@@ -95,8 +97,8 @@ export function validateCompanyRequest(input: Partial<CompanyRequestPayload>): s
   if (!input.contactPhone || input.contactPhone.replace(/[^\d]/g, '').length < 9) {
     errors.push('Ingresa un número de teléfono o WhatsApp válido (mínimo 9 dígitos).');
   }
-  if (!['STARTER', 'PRO', 'ENTERPRISE'].includes(String(input.requestedPlanCode || '').toUpperCase())) {
-    errors.push('Selecciona un plan SaaS válido (STARTER, PRO o ENTERPRISE).');
+  if (!isSaasPlanCode(input.requestedPlanCode)) {
+    errors.push('Selecciona un plan SaaS válido del catálogo disponible.');
   }
   if (input.legalAccepted !== true) {
     errors.push('Debes aceptar de forma expresa la Política de Privacidad (Ley 29733 y D.S. 016-2024-JUS).');

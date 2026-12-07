@@ -1,0 +1,58 @@
+---
+import { resolvePublicUrls } from '../config/publicUrls.mjs';
+const apiBase = resolvePublicUrls(import.meta.env).apiBase;
+---
+<div class="plan-selection" data-plan-selection data-api-base={apiBase}>
+  <label for="requested-saas-plan">Plan SaaS solicitado *<select id="requested-saas-plan" name="requestedPlanCode" required aria-describedby="selected-plan-details plan-selection-status"><option value="">Selecciona un plan disponible</option></select></label>
+  <p id="plan-selection-status" role="status">Consultando planes…</p>
+  <p id="selected-plan-details" hidden></p>
+  <button type="button" class="btn btn-secondary" data-plan-selection-retry hidden>Volver a consultar planes</button>
+</div>
+<script>
+  import { createSaasPlanRepository } from '../core/adapters/HttpSaasPlanRepository';
+  import { requestedSaasPlan, formatPlanMoney, type SaasPlan } from '../core/models/SaasPlan';
+  const root = document.querySelector<HTMLElement>('[data-plan-selection]');
+  if (root) {
+    const select = root.querySelector<HTMLSelectElement>('select')!;
+    const status = root.querySelector<HTMLElement>('[role="status"]')!;
+    const details = root.querySelector<HTMLElement>('#selected-plan-details')!;
+    const retry = root.querySelector<HTMLButtonElement>('[data-plan-selection-retry]')!;
+    const repository = createSaasPlanRepository(root.dataset.apiBase!, import.meta.env.DEV);
+    const requested = new URLSearchParams(location.search).get('plan');
+    let plans: SaasPlan[] = [];
+    const update = () => {
+      const plan = requestedSaasPlan(select.value, plans);
+      details.hidden = !plan;
+      details.textContent = plan ? `${formatPlanMoney(plan.monthlyFeePen)} / mes · Hasta ${plan.maxBranches} sedes y ${plan.maxUsers} cuentas de personal. El acceso requiere aprobación y activación.` : '';
+      select.setCustomValidity(plan ? '' : 'Selecciona un plan del catálogo disponible.');
+    };
+    const load = async () => {
+      const previous = select.value || requested;
+      plans = []; select.replaceChildren(new Option('Selecciona un plan disponible', '')); update();
+      retry.hidden = true; status.textContent = 'Consultando planes…';
+      try {
+        plans = await repository.listActive(AbortSignal.timeout(15000));
+        for (const plan of plans) select.add(new Option(`${plan.name} — ${formatPlanMoney(plan.monthlyFeePen)} / mes`, plan.code));
+        const match = requestedSaasPlan(previous, plans);
+        if (match) select.value = match.code;
+        status.textContent = !plans.length ? 'No hay planes disponibles. Vuelve a consultar antes de enviar.' : previous && !match ? 'El plan del enlace no está disponible. Elige otro del catálogo.' : 'Precios y límites consultados de la plataforma.';
+        retry.hidden = plans.length > 0; update();
+      } catch { status.textContent = 'No pudimos consultar los planes. Reintenta para poder elegir uno y enviar la solicitud.'; retry.hidden = false; }
+    };
+    select.addEventListener('change', update);
+    select.form?.addEventListener('reset', () => { queueMicrotask(update); });
+    select.form?.addEventListener('submit', event => {
+      update();
+      if (!requestedSaasPlan(select.value, plans)) { event.preventDefault(); event.stopImmediatePropagation(); select.reportValidity(); }
+    }, { capture: true });
+    retry.addEventListener('click', () => { void load(); }); void load();
+  }
+</script>
+<style>
+  .plan-selection { min-width: 0; }
+  label { display: flex; flex-direction: column; gap: .4rem; }
+  select { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-primary); color: var(--text-primary); font: inherit; }
+  p { margin-top: .6rem; font-size: .85rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+  button { margin-top: .8rem; }
+  [hidden] { display: none; }
+</style>

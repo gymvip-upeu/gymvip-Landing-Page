@@ -51,6 +51,33 @@ jobs:
       - name: Verificar Tipos y Compilación Astro
         run: npm run build
 
+      - name: Instalar navegador de pruebas
+        run: node node_modules/playwright/cli.js install --with-deps chromium
+
+      - name: Probar planes y afiliación sin efectos externos
+        shell: bash
+        run: |
+          node node_modules/astro/bin/astro.mjs preview --host 127.0.0.1 --port 4324 > /tmp/gymvip-plans-preview.log 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          node --input-type=module <<'JS'
+          let ready = false;
+          for (let attempt = 0; attempt < 50; attempt++) {
+            try { if ((await fetch('http://127.0.0.1:4324')).ok) { ready = true; break; } } catch {}
+            await new Promise(resolve => setTimeout(resolve, 200));
+          }
+          if (!ready) throw new Error('Local preview unavailable');
+          JS
+          node scripts/qa-plans.mjs
+
+      - name: Conservar evidencias sintéticas de planes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-planes
+          path: node_modules/.cache/qa-plans/
+          if-no-files-found: ignore
+
       - name: Publicar Artefacto Estático
         uses: actions/upload-artifact@v4
         with:

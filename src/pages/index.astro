@@ -2,6 +2,7 @@
 import { resolvePublicUrls } from '../config/publicUrls.mjs';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import WhatsAppFab from '../components/WhatsAppFab.astro';
+import SaasPlans from '../components/SaasPlans.astro';
 import { OFFICIAL_RELEASE_METADATA } from '../core/models/ReleaseInfo';
 const apiBase = resolvePublicUrls(import.meta.env).apiBase;
 const adminUrl = resolvePublicUrls(import.meta.env).adminHome;
@@ -47,6 +48,7 @@ const modules = [
       <article><h3>Administro un gimnasio</h3><p>Solicita la afiliación de tu empresa y da el siguiente paso con tu equipo.</p><ol><li><strong>Envía tu solicitud.</strong> Registra la empresa, sus datos de contacto y tus necesidades.</li><li><strong>Consulta el seguimiento.</strong> Conserva el código para conocer el estado de la revisión.</li><li><strong>Configura tu operación.</strong> Tras la aprobación y el acceso, administra tus sedes desde el portal.</li></ol><a href="/unete" class="btn btn-primary">Solicitar afiliación</a></article>
       <article><h3>Quiero entrenar</h3><p>Conoce los gimnasios publicados y continúa desde la app para socios.</p><ol><li><strong>Explora el directorio.</strong> Revisa la ficha y las sedes que cada gimnasio ha publicado.</li><li><strong>Descarga GYM VIP.</strong> Instala la app Android oficial y crea tu cuenta o inicia sesión.</li><li><strong>Elige tu gimnasio.</strong> Consulta su oferta y sigue el proceso de inscripción disponible.</li></ol><a href="/gimnasios" class="btn btn-secondary">Encontrar mi gimnasio</a></article>
     </div></div></section>
+  <SaasPlans />
   <section class="directory-section container" data-public-network data-api-base={apiBase} aria-labelledby="network-title">
     <div class="section-intro"><h2 id="network-title">Gimnasios que puedes conocer.</h2><p>Cada empresa conserva su identidad. Descubre sus sedes y la información que ha elegido publicar en GYM VIP.</p></div>
     <p class="network-status" role="status" data-network-status>Consultando el directorio público…</p>
@@ -64,7 +66,7 @@ const modules = [
     <details><summary>¿GYM VIP es un gimnasio?</summary><p>GYM VIP es una plataforma tecnológica para empresas de gimnasios y sus socios. Cada gimnasio gestiona sus sedes, servicios, precios y condiciones.</p></details>
     <details><summary>¿Cómo se afilia una empresa?</summary><p>Completa la <a href="/unete">solicitud de afiliación</a>. Recibirás un código para consultar su estado. El acceso al portal depende de la revisión y aprobación de la solicitud.</p></details>
     <details><summary>¿Puedo registrarme como socio desde esta web?</summary><p>Esta web permite explorar los gimnasios y descargar la app. Para crear tu cuenta de socio, utiliza la app Android y sigue el proceso del gimnasio que elijas.</p></details>
-    <details><summary>¿Dónde consulto los precios y las sedes?</summary><p>Revisa la <a href="/gimnasios">ficha pública de cada gimnasio</a> y sus canales de contacto publicados. Las condiciones de afiliación de una empresa se revisan durante su solicitud; esta página no publica una tarifa comercial.</p></details>
+    <details><summary>¿Dónde consulto los precios y las sedes?</summary><p>Las tarifas de la plataforma están en <a href="#planes">planes para empresas</a>. Para precios de entrenamiento y sedes, revisa la <a href="/gimnasios">ficha pública de cada gimnasio</a> y sus canales de contacto. La afiliación empresarial se revisa antes de activar el acceso.</p></details>
     <details><summary>¿La aplicación está en Google Play?</summary><p>La distribución disponible en esta web es mediante APK para Android. La <a href="/descargar">página oficial de descarga</a> muestra la disponibilidad del archivo y las instrucciones de instalación.</p></details>
   </div></section>
   <section class="closing-section container"><h2>Tu próxima etapa<br />empieza con una mejor gestión.</h2><a href="/unete" class="btn btn-primary">Afiliar mi gimnasio <span aria-hidden="true">↗</span></a></section>
