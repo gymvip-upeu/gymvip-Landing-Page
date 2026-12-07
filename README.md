@@ -99,3 +99,11 @@ Esta documentación corresponde a `Desarrollo-de-gym-multiempresa`. Los cambios 
 El paquete Android build 20 publicado en GitHub tiene 36.831.893 bytes y SHA-256 `a28a051feeb205dce577b3fc76ee8661546220a80cf8692cdcda006fbbe671eb`. Conserva la firma oficial v2/v3 de build 19 y el binario fija Azure. Las pruebas de metadatos rechazan versiones/digests alterados, activos duplicados, borradores y archivos incompletos. La compilación de producción solo habilita la descarga cuando verifica el artefacto oficial.
 
 La nueva referencia se publica por PR hacia develop. Cambiar estos metadatos localmente no acredita que Vercel ya haya desplegado esa referencia, ni una instalación o notificación recibida en el teléfono.
+
+## Fase 1 · Planes y condiciones de prueba
+
+La comparación comercial y el formulario usan los planes activos de la API, conservan el código elegido y diferencian precios SaaS de membresías del gimnasio. El modelo, los puertos y los adaptadores de `src/core/` validan contratos y mantienen el transporte separado del DOM.
+
+Portada y afiliación consultan `/api/v1/public/saas-trial-policy` para mostrar la duración inicial predeterminada desde el alta de licencia, la aprobación y activación obligatorias y la ausencia de renovación automática. No se inventa una duración si ese endpoint aún no está publicado. Su carga, fallo y reintento son independientes del catálogo y del envío de solicitudes. Este incremento requiere el contrato del backend PR #46; una prueba consultada no crea empresa ni activa un cobro.
+
+El seguimiento solo confirma estados conocidos y un recibo válido antes de limpiar el formulario; los resultados inciertos conservan los datos y no reenvían automáticamente la solicitud. `scripts/qa-plans.mjs` verifica comparación, selección, política y afiliación con APIs sintéticas a 390 y 1440 px. CI y publicación se comprueban por separado; demo aislada, prueba autónoma y contratación completas siguen pendientes.
