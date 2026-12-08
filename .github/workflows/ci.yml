@@ -75,9 +75,9 @@ jobs:
       - name: Probar demo y flujos públicos aislados
         timeout-minutes: 5
         run: |
-          node scripts/qa-v7-public.mjs
-          node scripts/qa-v7-public.mjs --demo-rows-only
-          node scripts/qa-v7-public.mjs --demo-top-only
+          node scripts/qa-v7-public.mjs --all-widths
+          node scripts/qa-v7-public.mjs --all-widths --demo-rows-only
+          node scripts/qa-v7-public.mjs --all-widths --demo-top-only
 
       - name: Conservar evidencias públicas V7
         if: always()

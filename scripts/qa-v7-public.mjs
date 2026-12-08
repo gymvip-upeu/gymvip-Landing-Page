@@ -13,10 +13,11 @@ const dist = resolve('dist');
 const startedAt = new Date().toISOString();
 const demoTopOnly = process.argv.includes('--demo-top-only');
 const demoRowsOnly = process.argv.includes('--demo-rows-only');
+const widths = process.argv.includes('--all-widths') ? [320, 390, 768, 1024, 1440, 1920] : [390, 1440];
 const out = resolve('node_modules/.cache/qa-v7-public', startedAt.replace(/[:.]/g, '-'));
 await mkdir(out, { recursive: true });
 const report = { startedAt, mode: demoRowsOnly ? 'demo-dynamic-rows-only' : demoTopOnly ? 'demo-initial-viewport-only' : 'full', syntheticOnly: true, serviceWorkersBlocked: true, externalRequestsAllowed: 0,
-  serverMutations: 0, results: [], findings: [], screenshots: [] };
+  widths, serverMutations: 0, results: [], findings: [], screenshots: [] };
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json' };
 const server = createServer(async (request, response) => {
@@ -134,12 +135,14 @@ async function fillContact(page) {
   await page.locator('#company-department').selectOption('manual');
   await page.locator('input[name="district"]').fill('Distrito sintético');
   await page.locator('[name="legalAccepted"]').check();
+  const consentSize = await page.locator('[name="legalAccepted"]').boundingBox();
+  assert.ok(consentSize.width >= 16 && consentSize.height >= 16, 'Consent checkbox must stay visible at every width');
 }
 try {
   browser = await chromium.launch({ headless: true, ...(process.platform === 'win32' ? { channel: 'msedge' } : {}) });
   report.browserVersion = browser.version();
   if (demoRowsOnly) {
-    for (const width of [390, 1440]) await runCase(width, 'demo-dynamic-row-layout', async ({ page, state }) => {
+    for (const width of widths) await runCase(width, 'demo-dynamic-row-layout', async ({ page, state }) => {
       await page.goto(base + '/demo'); await rejectOptional(page);
       await page.locator('[data-demo-member-list] li').first().waitFor();
       await page.locator('#demo-participant').selectOption('sample-3'); await page.locator('[data-demo-reserve]').click();
@@ -170,7 +173,7 @@ try {
       assert.equal(rows.memberDisplay, 'grid', 'Dynamic member row lacks the authored grid layout');
     });
   } else if (demoTopOnly) {
-    for (const width of [390, 1440]) await runCase(width, 'demo-initial-viewport', async ({ page, state }) => {
+    for (const width of widths) await runCase(width, 'demo-initial-viewport', async ({ page, state }) => {
       await page.goto(base + '/demo'); await rejectOptional(page);
       await page.locator('[data-demo-member-list] li').first().waitFor();
       await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
@@ -181,7 +184,7 @@ try {
       assert.ok(initial.scrollY === 0 && initial.titleTop >= initial.headerBottom, 'Initial demo title covered by global header');
       assert.deepEqual(state.apiRequests, []);
     });
-  } else for (const width of [390, 1440]) {
+  } else for (const width of widths) {
     await runCase(width, 'demo-memory-only', async ({ page, state }) => {
       await page.goto(base + '/demo'); await rejectOptional(page);
       await page.locator('[data-demo-member-list] li').first().waitFor();
@@ -303,7 +306,7 @@ finally {
   if (browser) await browser.close();
   await new Promise(done => server.close(done));
   report.finishedAt = new Date().toISOString();
-  report.passed = !report.blocked && report.results.length === (demoTopOnly || demoRowsOnly ? 2 : 10) && report.results.every(result => result.passed) && report.serverMutations === 0;
+  report.passed = !report.blocked && report.results.length === widths.length * (demoTopOnly || demoRowsOnly ? 1 : 5) && report.results.every(result => result.passed) && report.serverMutations === 0;
   await writeFile(resolve(out, 'results.json'), JSON.stringify(report, null, 2) + '\n');
   console.log(JSON.stringify({ out, passed: report.passed, results: report.results, findings: report.findings,
     screenshots: report.screenshots.length, blocked: report.blocked, serverMutations: report.serverMutations }, null, 2));

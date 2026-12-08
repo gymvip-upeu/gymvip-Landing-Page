@@ -350,7 +350,7 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
   .saas-title { font-size: clamp(2rem, 4vw, 3rem); margin: 12px 0; }
   .saas-subtitle { max-width: 720px; margin: 0 auto; color: var(--text-secondary); }
   .saas-form-section { padding: 0 16px 64px; display: grid; gap: 24px; }
-  .form-card, .tracking-card { padding: 28px; }
+  .form-card, .tracking-card { padding: clamp(16px, 4vw, 28px); min-width: 0; }
   #solicitud { scroll-margin-top: 5.5rem; }
   .form-desc { margin: 8px 0 24px; }
   .ruc-lookup { margin-bottom: 16px; }
@@ -363,17 +363,18 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
     .ruc-controls .btn { justify-self: start; }
   }
   #active-company-portal[hidden] { display: none; }
-  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; margin-bottom: 16px; }
   label { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
   label[hidden] { display: none; }
-  input, select, textarea { padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); font-size: 1rem; }
+  input, select, textarea { min-width: 0; max-width: 100%; padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); font-size: 1rem; }
   input::placeholder, textarea::placeholder { color: var(--text-muted); }
   .full-width { margin-bottom: 16px; }
   .consent-checkbox { flex-direction: row; align-items: flex-start; gap: 10px; margin-bottom: 18px; }
-  .consent-checkbox input { width: auto; margin-top: 4px; }
+  .consent-checkbox input { flex: 0 0 1rem; width: 1rem; height: 1rem; margin-top: 4px; }
   .track-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
-  .track-row input { flex: 1; min-width: 200px; }
-  .feedback-box { margin-top: 16px; padding: 14px; border-radius: 8px; font-weight: 600; }
+  .track-row input { flex: 1 1 200px; min-width: min(100%, 200px); }
+  .form-card .btn, .tracking-card .btn { max-width: 100%; white-space: normal; }
+  .feedback-box { margin-top: 16px; padding: 14px; border-radius: 8px; font-weight: 600; overflow-wrap: anywhere; }
   .feedback-box.success { background: rgba(46, 189, 133, 0.14); border: 1px solid #2ebd85; }
   .feedback-box.error { background: rgba(229, 83, 83, 0.14); border: 1px solid #e55353; }
 </style>
