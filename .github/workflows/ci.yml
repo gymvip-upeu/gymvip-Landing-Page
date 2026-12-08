@@ -72,6 +72,21 @@ jobs:
           JS
           node scripts/qa-plans.mjs
 
+      - name: Probar demo y flujos públicos aislados
+        timeout-minutes: 5
+        run: |
+          node scripts/qa-v7-public.mjs
+          node scripts/qa-v7-public.mjs --demo-rows-only
+          node scripts/qa-v7-public.mjs --demo-top-only
+
+      - name: Conservar evidencias públicas V7
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-publico-v7
+          path: node_modules/.cache/qa-v7-public/
+          if-no-files-found: ignore
+
       - name: Conservar evidencias sintéticas de planes
         if: always()
         uses: actions/upload-artifact@v4
