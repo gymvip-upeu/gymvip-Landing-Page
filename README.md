@@ -122,3 +122,8 @@ Landing Astro7/TypeScript, catálogo comercial/afiliación, privacidad y distrib
 Trabajo en `Desarrollo-de-gym-multiempresa`; aceptación/publicación por incrementos y CI del SHA exacto. Sin cobros reales ni nuevos recursos cloud; piloto con límiteUS$25/mes. Véanse los documentos centralizados `../documentos/GYMVIP_V7_ESTADO_INICIAL.md` y `../documentos/GYM-VIP-V7/PLAN_VALIDACION_CIERRE_V7.md` para evidencias y pendientes. No se modificó main o develop en este corte.
 
 Validación adicional V7: Astro check y build aprobaron con15 rutas usando envDir vacío y URLs públicas explícitas. Los14 recorridos sintéticos posteriores al ajuste de demo pasaron; no se acredita toda la UX o API productiva ni hubo publicación.
+
+
+### V7 · responsive y QA de publicación
+
+El formulario de afiliación ajusta campos, seguimiento, botones y mensajes a 320 px sin ocultar desbordamiento global. El consentimiento conserva un control visible y su etiqueta. QA sintético ampliado a 320/390/768/1024/1440/1920 px: planes, consulta RUC tardía, solicitud recibida/incierta y demo en memoria; no usa credenciales ni registra solicitudes reales. El workflow conserva el gate de APK verificable y comprueba los tres modos con --all-widths. La publicación productiva y la aceptación integral del roadmap son pasos separados del CI de este PR.
