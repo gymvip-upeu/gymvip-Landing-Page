@@ -36,6 +36,18 @@ GYM VIP es la plataforma tecnológica; un gimnasio publicado es una empresa del 
 
 Los conteos de portada se calculan en el navegador a partir de `GET /api/v1/public/gyms`, sin credenciales: perfiles únicos y sedes únicas publicadas. No representan clientes privados, suscripciones ni socios. Una respuesta vacía muestra cero; un fallo de red o de contrato oculta los conteos e informa que no están disponibles. Los nombres y las ubicaciones recibidos se insertan como texto.
 
+## Planes y solicitud empresarial
+
+La sección `/#planes` consulta `GET /api/v1/public/saas-plans` sin credenciales y muestra únicamente planes activos: tarifas mensual/anual PEN, límites de sedes y cuentas de personal y comisión de plataforma. No se usan precios fijos de respaldo ni se interpretan límites ausentes como ilimitados. El contrato rechaza importes, límites, módulos o códigos inválidos; los estados de carga, catálogo vacío y consulta fallida tienen mensajes y reintentos propios.
+
+`/unete?plan=CODIGO#solicitud` conserva la elección solo si figura en el catálogo activo. El selector carga ese mismo contrato y bloquea el envío si no hay una opción válida. El código se conserva en el payload, sin sustituir planes configurables por PRO. Un enlace nunca envía la solicitud automáticamente. El flujo RUC, ubicación, consentimiento, seguimiento y activación de contacto continúa vigente. Solicitar un plan no cobra, no activa la empresa y no sustituye la aprobación autorizada.
+
+El modelo `SaasPlan` y el puerto `ISaasPlanRepository` están separados del navegador; `HttpSaasPlanRepository` implementa el acceso público y los componentes Astro presentan el catálogo y la elección usando texto seguro. Los precios SaaS se distinguen de membresías de cada gimnasio. Este corte no ofrece demo autónoma, duración de prueba, cobros reales ni emisión fiscal certificada.
+
+El alta y seguimiento usan `ICompanyOnboardingRepository` y su adaptador público. Solo una respuesta válida `RECIBIDA` con el código completo del contrato actual confirma el registro y limpia los campos. Un 200 incompleto, código truncado, error de servidor o pérdida de transporte queda como resultado no confirmado y conserva los datos. No se reenvían POST automáticamente ni se siguen redirecciones 307/308; los mensajes de proveedor o URLs internas no se muestran. La consulta acepta códigos históricos de ocho dígitos hexadecimales y actuales de 28 tras `GYM-`, y solo estados conocidos habilitan mensajes de seguimiento. El acceso al portal aparece únicamente ante `ACTIVADA` y vuelve a ocultarse si la siguiente consulta no confirma ese estado; ese enlace no concede permisos ni sustituye la autenticación.
+
+`node scripts/qa-plans.mjs` comprueba el recorrido a 390/1440 px, selección y envío B2B interceptado, rechazo de planes inactivos/ajenos, errores/vacíos/reintentos y texto no confiable. Usa exclusivamente un servidor local y respuestas sintéticas; no crea empresas ni consume consultas fiscales reales. En CI, Playwright está fijado a 1.65.1 y estas pruebas se ejecutan contra la salida estática construida; sus capturas y resultados se publican como `qa-planes`. El puerto local predeterminado es 4324 y puede cambiarse con `QA_BASE_URL`.
+
 No inferir una oficina física de las direcciones de los gimnasios. No reutilizar como fuente comercial los componentes antiguos de membresías, promociones, testimonios o sede única que la portada ya no importa. La identidad visual conserva los tokens Dark & Gold de `src/styles/global.css`.
 
 ## Configuración pública
@@ -87,3 +99,31 @@ Esta documentación corresponde a `Desarrollo-de-gym-multiempresa`. Los cambios 
 El paquete Android build 20 publicado en GitHub tiene 36.831.893 bytes y SHA-256 `a28a051feeb205dce577b3fc76ee8661546220a80cf8692cdcda006fbbe671eb`. Conserva la firma oficial v2/v3 de build 19 y el binario fija Azure. Las pruebas de metadatos rechazan versiones/digests alterados, activos duplicados, borradores y archivos incompletos. La compilación de producción solo habilita la descarga cuando verifica el artefacto oficial.
 
 La nueva referencia se publica por PR hacia develop. Cambiar estos metadatos localmente no acredita que Vercel ya haya desplegado esa referencia, ni una instalación o notificación recibida en el teléfono.
+
+## Fase 1 · Planes y condiciones de prueba
+
+La comparación comercial y el formulario usan los planes activos de la API, conservan el código elegido y diferencian precios SaaS de membresías del gimnasio. El modelo, los puertos y los adaptadores de `src/core/` validan contratos y mantienen el transporte separado del DOM.
+
+Portada y afiliación consultan `/api/v1/public/saas-trial-policy` para mostrar la duración inicial predeterminada desde el alta de licencia, la aprobación y activación obligatorias y la ausencia de renovación automática. No se inventa una duración si ese endpoint aún no está publicado. Su carga, fallo y reintento son independientes del catálogo y del envío de solicitudes. Este incremento requiere el contrato del backend PR #46; una prueba consultada no crea empresa ni activa un cobro.
+
+El seguimiento solo confirma estados conocidos y un recibo válido antes de limpiar el formulario; los resultados inciertos conservan los datos y no reenvían automáticamente la solicitud. `scripts/qa-plans.mjs` verifica comparación, selección, política y afiliación con APIs sintéticas a 390 y 1440 px. CI y publicación se comprueban por separado; prueba autónoma y contratación completas siguen pendientes; la demo local se describe abajo.
+
+## Demo interactiva · validación local
+
+El corte local añade `/demo`, accesible desde portada y navegación. Su modelo `DemoWorkspace` usa únicamente estado en memoria y datos marcados como ficticios. Permite cambiar el tipo de negocio, filtrar participantes, simular reservas/cupo/espera y recorrer preparación/retiro de un pedido. Reiniciar o recargar descarta los cambios. No crea cuentas, no llama a operaciones autenticadas y no procesa pagos. Es una demostración del flujo, no una empresa de prueba autónoma.
+
+Validación V7:77 pruebas de dominio aprobadas; Astro check90 archivos sin errores/avisos/hints y build15 rutas, salida0. Playwright14/14 escenarios sintéticos a390/1440, incluidos demo, planes, afiliación/RUC tardío e incertidumbre. La demo emitió cero llamadasAPI y cero mutaciones. El CSS de filas creadas porJavaScript se corrigió con descendientes globales acotados al contenedorAstro tras RED reproducido; separación/padding comprobados en ambos tamaños. Revisión independiente sinP1/P2 confirmados. Código identificado por45ded0b; CI del nuevo HEAD y publicación se verifican aparte. No se reutiliza el CI anterior como aprobación de este incremento.
+
+
+## Estado V7 · 08/12/2026
+
+Landing Astro7/TypeScript, catálogo comercial/afiliación, privacidad y distribución APK.77 pruebas locales aprobadas, check/build y14 recorridos UI sintéticos aprobados; otros flujos/proveedores y publicación conservan validación separada. Descarga publicada apunta a APK20 existente, no a nueva APK V7; SHA de Vercel canónico no acreditado solo por HTTP200.
+
+Trabajo en `Desarrollo-de-gym-multiempresa`; aceptación/publicación por incrementos y CI del SHA exacto. Sin cobros reales ni nuevos recursos cloud; piloto con límiteUS$25/mes. Véanse los documentos centralizados `../documentos/GYMVIP_V7_ESTADO_INICIAL.md` y `../documentos/GYM-VIP-V7/PLAN_VALIDACION_CIERRE_V7.md` para evidencias y pendientes. No se modificó main o develop en este corte.
+
+Validación adicional V7: Astro check y build aprobaron con15 rutas usando envDir vacío y URLs públicas explícitas. Los14 recorridos sintéticos posteriores al ajuste de demo pasaron; no se acredita toda la UX o API productiva ni hubo publicación.
+
+
+### V7 · responsive y QA de publicación
+
+El formulario de afiliación ajusta campos, seguimiento, botones y mensajes a 320 px sin ocultar desbordamiento global. El consentimiento conserva un control visible y su etiqueta. QA sintético ampliado a 320/390/768/1024/1440/1920 px: planes, consulta RUC tardía, solicitud recibida/incierta y demo en memoria; no usa credenciales ni registra solicitudes reales. El workflow conserva el gate de APK verificable y comprueba los tres modos con --all-widths. La publicación productiva y la aceptación integral del roadmap son pasos separados del CI de este PR.

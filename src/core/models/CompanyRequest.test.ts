@@ -2,6 +2,24 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { companyRequestFromForm, validateCompanyRequest } from './CompanyRequest.ts';
 
+test('conserva el código del catálogo sin sustituir otros planes por PRO', () => {
+  const data = new FormData();
+  data.set('requestedPlanCode', 'BUSINESS');
+  assert.equal(companyRequestFromForm(data).requestedPlanCode, 'BUSINESS');
+  data.delete('requestedPlanCode');
+  assert.equal(companyRequestFromForm(data).requestedPlanCode, '');
+});
+
+test('la validación de formato admite códigos configurables y rechaza códigos malformados', () => {
+  assert.equal(validateCompanyRequest({ requestedPlanCode: 'BUSINESS' }).some(e => e.includes('plan SaaS')), false);
+  const data = new FormData(); data.set('requestedPlanCode', 'B'.repeat(40));
+  assert.equal(companyRequestFromForm(data).requestedPlanCode, 'B'.repeat(40));
+  assert.equal(validateCompanyRequest({ requestedPlanCode: 'B'.repeat(40) }).some(e => e.includes('plan SaaS')), false);
+  for (const code of ['', 'PRO&admin=true', 'A'.repeat(41)]) {
+    assert.equal(validateCompanyRequest({ requestedPlanCode: code }).some(e => e.includes('plan SaaS')), true);
+  }
+});
+
 test('validateCompanyRequest exige RUC de 11 dígitos y consentimiento legal explícito', () => {
   const errors = validateCompanyRequest({
     businessName: 'Gym Demo',

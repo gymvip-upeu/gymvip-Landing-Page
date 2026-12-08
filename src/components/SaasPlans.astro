@@ -1,0 +1,79 @@
+---
+import { resolvePublicUrls } from '../config/publicUrls.mjs';
+import SaasTrialPolicy from './SaasTrialPolicy.astro';
+const apiBase = resolvePublicUrls(import.meta.env).apiBase;
+---
+<section id="planes" class="container saas-pricing" data-saas-plans data-api-base={apiBase} aria-labelledby="saas-pricing-title" aria-busy="true">
+  <div class="pricing-intro"><h2 id="saas-pricing-title">Un plan para tu operación.</h2><p>Compara las tarifas y los límites de la plataforma. Son diferentes de los precios de membresía que define cada gimnasio.</p></div>
+  <p role="status" data-plans-status>Consultando los planes disponibles…</p>
+  <ul class="plan-list" data-plan-list></ul>
+  <button type="button" class="btn btn-secondary" data-plans-retry hidden>Volver a consultar planes</button>
+  <p class="pricing-note">Tarifas configuradas en soles (PEN). La comisión de plataforma se muestra por separado; consulta las condiciones y los cargos de la pasarela antes de contratar. Solicitar un plan no genera un cobro ni activa la empresa: requiere revisión y activación del contacto.</p>
+  <SaasTrialPolicy />
+  <noscript>Activa JavaScript para consultar precios vigentes. También puedes <a href="/unete">solicitar información sobre la afiliación</a>.</noscript>
+  <template data-plan-template><li><article class="plan">
+    <h3 data-plan-name></h3><p class="plan-description" data-plan-description></p>
+    <p class="monthly-price"><strong data-plan-monthly></strong><span> / mes</span></p>
+    <p class="annual-price"><span data-plan-annual></span> / año</p>
+    <dl><div><dt>Sedes incluidas</dt><dd data-plan-branches></dd></div><div><dt>Cuentas de personal</dt><dd data-plan-users></dd></div><div><dt>Comisión de plataforma</dt><dd data-plan-commission></dd></div></dl>
+    <a class="btn btn-secondary" data-plan-request><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg><span>Solicitar este plan</span></a>
+  </article></li></template>
+</section>
+<script>
+  import { createSaasPlanRepository } from '../core/adapters/HttpSaasPlanRepository';
+  import { formatPlanMoney, formatPlanCommission } from '../core/models/SaasPlan';
+  const root = document.querySelector<HTMLElement>('[data-saas-plans]');
+  if (root) {
+    const status = root.querySelector<HTMLElement>('[data-plans-status]')!;
+    const list = root.querySelector<HTMLUListElement>('[data-plan-list]')!;
+    const retry = root.querySelector<HTMLButtonElement>('[data-plans-retry]')!;
+    const template = root.querySelector<HTMLTemplateElement>('[data-plan-template]')!;
+    const repository = createSaasPlanRepository(root.dataset.apiBase!, import.meta.env.DEV);
+    const load = async () => {
+      root.setAttribute('aria-busy', 'true'); retry.hidden = true; list.replaceChildren();
+      status.textContent = 'Consultando los planes disponibles…';
+      try {
+        const plans = await repository.listActive(AbortSignal.timeout(15000));
+        for (const plan of plans) {
+          const fragment = template.content.cloneNode(true) as DocumentFragment;
+          const fields = { name: plan.name, description: plan.description, monthly: formatPlanMoney(plan.monthlyFeePen), annual: formatPlanMoney(plan.annualFeePen), branches: String(plan.maxBranches), users: String(plan.maxUsers), commission: formatPlanCommission(plan.transactionCommissionPct) };
+          for (const [name, value] of Object.entries(fields)) fragment.querySelector(`[data-plan-${name}]`)!.textContent = value;
+          const link = fragment.querySelector<HTMLAnchorElement>('[data-plan-request]')!;
+          link.href = `/unete?plan=${encodeURIComponent(plan.code)}#solicitud`;
+          link.setAttribute('aria-label', `Solicitar este plan: ${plan.name}`);
+          fragment.querySelector('li')!.dataset.planCode = plan.code;
+          list.append(fragment);
+        }
+        status.textContent = plans.length ? 'Planes activos consultados de la plataforma.' : 'No hay planes disponibles para solicitar en este momento.';
+        retry.hidden = plans.length > 0;
+      } catch {
+        status.textContent = 'No pudimos consultar los planes. Vuelve a intentarlo para confirmar precios y límites.';
+        retry.hidden = false;
+      } finally { root.setAttribute('aria-busy', 'false'); }
+    };
+    retry.addEventListener('click', () => { void load(); }); void load();
+  }
+</script>
+<style>
+  .saas-pricing { padding-block: 5rem; scroll-margin-top: 6rem; }
+  .pricing-intro { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: start; margin-bottom: 2rem; }
+  h2 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.15; letter-spacing: -.025em; text-wrap: balance; }
+  .pricing-intro p, .pricing-note, .plan-description, .annual-price { color: var(--text-secondary); }
+  [role='status'] { margin-bottom: 1.5rem; }
+  .plan-list { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 2rem; }
+  .plan { border-top: 1px solid var(--border-color); padding-top: 1.5rem; height: 100%; display: flex; flex-direction: column; }
+  .plan h3 { font-size: 1.35rem; overflow-wrap: anywhere; }
+  .plan-description { margin-block: .75rem 1.5rem; font-size: .95rem; overflow-wrap: anywhere; }
+  .monthly-price { margin-top: auto; font-variant-numeric: tabular-nums; }
+  .monthly-price strong { font-size: 2rem; letter-spacing: -.02em; color: var(--text-primary); }
+  .annual-price { font-size: .9rem; font-variant-numeric: tabular-nums; }
+  dl { margin-block: 1.5rem; display: grid; gap: .65rem; }
+  dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+  dt { color: var(--text-secondary); font-size: .9rem; }
+  dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .plan .btn { gap: .65rem; }
+  .pricing-note { margin-top: 2rem; max-width: 75ch; font-size: .9rem; }
+  [data-plans-retry] { margin-top: 1rem; }
+  [hidden] { display: none; }
+  @media (max-width: 700px) { .pricing-intro { grid-template-columns: 1fr; gap: 1rem; } .saas-pricing { padding-block: 3rem; } }
+</style>

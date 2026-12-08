@@ -1,6 +1,8 @@
 ---
 import { resolvePublicUrls } from '../config/publicUrls.mjs';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import SaasPlanSelect from '../components/SaasPlanSelect.astro';
+import SaasTrialPolicy from '../components/SaasTrialPolicy.astro';
 
 const API_BASE_URL = resolvePublicUrls(import.meta.env).apiBase;
 const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
@@ -28,6 +30,7 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
         <li>Si se aprueba, recibirás un enlace por correo para crear tu contraseña y activar tu acceso. Desde el portal podrás registrar tus sedes o elegir una sede ya asignada a tu empresa.</li>
       </ol>
       <a href="#solicitud">Solicitar afiliación</a>
+      <SaasTrialPolicy />
     </article>
   </section>
 
@@ -73,14 +76,7 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
             Dirección fiscal
             <input type="text" name="address" />
           </label>
-          <label>
-            Plan SaaS Solicitado *
-            <select name="requestedPlanCode" required>
-              <option value="STARTER">STARTER</option>
-              <option value="PRO" selected>PRO</option>
-              <option value="ENTERPRISE">ENTERPRISE</option>
-            </select>
-          </label>
+          <SaasPlanSelect />
           <label>
             Ciudad *
             <input type="text" name="city" required placeholder="Lima / Arequipa / Trujillo" />
@@ -164,7 +160,7 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
 </BaseLayout>
 
 <script>
-  import { publicApiUrl } from '../config/publicUrls.mjs';
+  import { createCompanyOnboardingRepository } from '../core/adapters/HttpCompanyOnboardingRepository';
   import { createCompanyRucLookup } from '../core/adapters/HttpCompanyRucLookup';
   import { companyRequestFromForm, isValidCompanyRuc, type CompanyRucLookupErrorCode } from '../core/models/CompanyRequest';
   import { peruDepartments, peruDistrict, peruDistricts, peruProvinces } from '../core/models/PeruUbigeo';
@@ -187,6 +183,7 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
   if (form && feedback && submitBtn && ruc && lookupBtn && lookupFeedback && businessName && address
       && department && province && district && manualDistrict) {
     const apiBase = form.dataset.apiBase || '';
+    const onboarding = createCompanyOnboardingRepository(apiBase, import.meta.env.DEV);
     const lookupFields = { businessName, address };
     const invalidRuc = 'Revisa los 11 dígitos del RUC, incluido el dígito verificador.';
     const completeManually = 'Puedes completar la solicitud con los datos de tu empresa.';
@@ -274,25 +271,25 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
       submitBtn.disabled = true;
       feedback.hidden = true;
       try {
-        const resp = await fetch(publicApiUrl(apiBase, '/public/company-requests', import.meta.env.DEV), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        const body = await resp.json().catch(() => ({}));
-        if (!resp.ok) {
-          throw new Error(body.message || 'No se pudo registrar la solicitud.');
-        }
+        const result = await onboarding.submit(payload, AbortSignal.timeout(60000));
         feedback.hidden = false;
+        if (result.outcome !== 'RECEIVED') {
+          feedback.className = 'feedback-box error';
+          feedback.textContent = result.outcome === 'UNKNOWN'
+            ? 'No pudimos confirmar el registro. Tus datos se conservan. Si ya recibiste un código, consulta su estado antes de volver a enviar.'
+            : result.reason === 'RATE_LIMITED' ? 'Se recibieron demasiados intentos. Espera antes de volver a enviar.'
+              : 'Revisa los datos requeridos y el consentimiento antes de volver a enviar.';
+          return;
+        }
         feedback.className = 'feedback-box success';
-        feedback.textContent = `Solicitud recibida correctamente. Código de seguimiento: ${body.trackingCode} (Estado: ${body.status}).`;
+        feedback.textContent = `Solicitud recibida correctamente. Código de seguimiento: ${result.trackingCode} (Estado: ${result.status}).`;
         form.reset();
         rucForm.setRuc('');
         syncProvinces();
-      } catch (err) {
+      } catch {
         feedback.hidden = false;
         feedback.className = 'feedback-box error';
-        feedback.textContent = (err as Error).message || 'Error de conexión con la plataforma GYM VIP.';
+        feedback.textContent = 'No pudimos confirmar el registro. Tus datos se conservan. Consulta el seguimiento si ya recibiste un código antes de volver a enviar.';
       } finally {
         submitBtn.disabled = false;
       }
@@ -316,10 +313,15 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
     if (portal) portal.hidden = true;
     if (trackButton) trackButton.disabled = true;
     try {
-      const resp = await fetch(publicApiUrl(apiBase, '/public/company-requests/' + encodeURIComponent(code), import.meta.env.DEV));
-      const body = await resp.json().catch(() => ({}));
-      if (!resp.ok) throw new Error(body.message || 'Código no encontrado.');
+      const result = await createCompanyOnboardingRepository(apiBase, import.meta.env.DEV).track(code, AbortSignal.timeout(60000));
       trackResult.hidden = false;
+      if (result.outcome !== 'FOUND') {
+        trackResult.className = 'feedback-box error';
+        trackResult.textContent = result.outcome === 'INVALID_CODE' ? 'Ingresa el código GYM- que recibiste al enviar la solicitud.'
+          : result.outcome === 'NOT_FOUND' ? 'No encontramos ese código. Comprueba el código recibido al enviar tu solicitud.'
+            : 'No pudimos confirmar el estado de la solicitud. Vuelve a consultarlo en unos momentos.';
+        return;
+      }
       trackResult.className = 'feedback-box success';
       const statuses: Record<string, string> = {
         RECIBIDA: 'Solicitud recibida.',
@@ -331,12 +333,12 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
         RECHAZADA: 'La solicitud no fue aprobada.',
         ARCHIVADA: 'La solicitud fue archivada.',
       };
-      trackResult.textContent = statuses[body.status] || 'Consulta el estado con el equipo GYM VIP.';
-      if (portal && body.status === 'ACTIVADA') portal.hidden = false;
-    } catch (err) {
+      trackResult.textContent = statuses[result.status];
+      if (portal && result.status === 'ACTIVADA') portal.hidden = false;
+    } catch {
       trackResult.hidden = false;
       trackResult.className = 'feedback-box error';
-      trackResult.textContent = (err as Error).message || 'No se pudo consultar el seguimiento.';
+      trackResult.textContent = 'No pudimos confirmar el estado de la solicitud. Vuelve a consultarlo en unos momentos.';
     } finally {
       if (trackButton) trackButton.disabled = false;
     }
@@ -348,7 +350,7 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
   .saas-title { font-size: clamp(2rem, 4vw, 3rem); margin: 12px 0; }
   .saas-subtitle { max-width: 720px; margin: 0 auto; color: var(--text-secondary); }
   .saas-form-section { padding: 0 16px 64px; display: grid; gap: 24px; }
-  .form-card, .tracking-card { padding: 28px; }
+  .form-card, .tracking-card { padding: clamp(16px, 4vw, 28px); min-width: 0; }
   #solicitud { scroll-margin-top: 5.5rem; }
   .form-desc { margin: 8px 0 24px; }
   .ruc-lookup { margin-bottom: 16px; }
@@ -361,17 +363,18 @@ const adminPortalUrl = resolvePublicUrls(import.meta.env).adminPortal;
     .ruc-controls .btn { justify-self: start; }
   }
   #active-company-portal[hidden] { display: none; }
-  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; margin-bottom: 16px; }
   label { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
   label[hidden] { display: none; }
-  input, select, textarea { padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); font-size: 1rem; }
+  input, select, textarea { min-width: 0; max-width: 100%; padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); font-size: 1rem; }
   input::placeholder, textarea::placeholder { color: var(--text-muted); }
   .full-width { margin-bottom: 16px; }
   .consent-checkbox { flex-direction: row; align-items: flex-start; gap: 10px; margin-bottom: 18px; }
-  .consent-checkbox input { width: auto; margin-top: 4px; }
+  .consent-checkbox input { flex: 0 0 1rem; width: 1rem; height: 1rem; margin-top: 4px; }
   .track-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
-  .track-row input { flex: 1; min-width: 200px; }
-  .feedback-box { margin-top: 16px; padding: 14px; border-radius: 8px; font-weight: 600; }
+  .track-row input { flex: 1 1 200px; min-width: min(100%, 200px); }
+  .form-card .btn, .tracking-card .btn { max-width: 100%; white-space: normal; }
+  .feedback-box { margin-top: 16px; padding: 14px; border-radius: 8px; font-weight: 600; overflow-wrap: anywhere; }
   .feedback-box.success { background: rgba(46, 189, 133, 0.14); border: 1px solid #2ebd85; }
   .feedback-box.error { background: rgba(229, 83, 83, 0.14); border: 1px solid #e55353; }
 </style>
