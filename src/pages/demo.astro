@@ -1,0 +1,123 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { DEMO_BUSINESSES } from '../core/models/DemoWorkspace';
+---
+<BaseLayout title="Explora una demo del producto" description="Recorre una demostración interactiva con datos de ejemplo, sin crear una empresa ni realizar pagos." canonicalPath="/demo" noIndex>
+  <section class="demo-page container" data-demo-workspace>
+    <header class="demo-intro"><h1>Explora una demo.<br />Conoce el flujo.</h1>
+      <p>Explora socios, reservas y pedidos con una empresa de ejemplo. Tus cambios duran mientras mantengas esta página abierta.</p>
+      <p class="demo-disclosure">Todos los nombres, cupos y estados de esta demo son ficticios. No crea cuentas, no reserva clases reales y no procesa pagos. Las operaciones de una empresa dependen de su configuración y permisos.</p>
+    </header>
+    <div class="demo-toolbar">
+      <label for="demo-business">Negocio de ejemplo<select id="demo-business">{DEMO_BUSINESSES.map(type => <option value={type.code}>{type.label}</option>)}</select></label>
+      <button type="button" class="btn btn-secondary" data-demo-reset><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 6M4 12l2 6a7 7 0 0 0 12-1" /></svg>Reiniciar ejemplo</button>
+    </div>
+    <p role="status" aria-live="polite" class="demo-notice" data-demo-notice>Activa JavaScript para interactuar con los ejemplos.</p>
+    <div class="demo-summary" aria-label="Resumen de ejemplo"><div><span>Socios de ejemplo</span><strong data-demo-members>4</strong></div><div><span>Reservas de ejemplo</span><strong data-demo-count>1 / 2</strong></div><div><span>Pedido de ejemplo</span><strong data-demo-order-summary>Sin iniciar</strong></div></div>
+    <nav class="demo-sections" aria-label="Áreas de la demostración"><a href="#demo-members">Socios</a><a href="#demo-classes">Reservas</a><a href="#demo-orders">Pedidos</a></nav>
+    <section class="demo-area" id="demo-members" aria-labelledby="demo-members-title">
+      <div><h2 id="demo-members-title">Una vista de tu comunidad.</h2><p>El directorio reúne el estado de cada participante. Este ejemplo permite filtrar sin usar información personal.</p></div>
+      <div class="demo-surface"><label for="demo-search">Buscar participante de ejemplo<input id="demo-search" type="search" maxlength="80" placeholder="Ej. Socio de ejemplo 1" autocomplete="off" /></label>
+        <ul class="demo-member-list" data-demo-member-list></ul><p data-demo-no-members hidden>No hay participantes de ejemplo con esa búsqueda.</p></div>
+    </section>
+    <section class="demo-area" id="demo-classes" aria-labelledby="demo-classes-title">
+      <div><h2 id="demo-classes-title">El cupo tiene un límite.</h2><p>Añade participantes con membresía vigente hasta completar la clase. Si se llena, el siguiente queda en espera. Cancelar una reserva libera su lugar para el primero de la lista.</p></div>
+      <div class="demo-surface"><h3 data-demo-activity>Entrenamiento funcional</h3><p data-demo-capacity>1 de 2 cupos de ejemplo ocupados.</p>
+        <form data-demo-reserve-form><label for="demo-participant">Participante de ejemplo<select id="demo-participant"><option value="sample-1">Socio de ejemplo 1</option><option value="sample-2">Socio de ejemplo 2</option><option value="sample-3">Socio de ejemplo 3</option><option value="sample-4">Socio de ejemplo 4</option></select></label>
+          <button type="submit" class="btn btn-primary" data-demo-reserve disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Añadir a la clase</button></form>
+        <ul class="demo-reservations" data-demo-reservations></ul>
+      </div>
+    </section>
+    <section class="demo-area" id="demo-orders" aria-labelledby="demo-orders-title">
+      <div><h2 id="demo-orders-title">Del pedido al retiro.</h2><p>Recorre una secuencia simplificada de preparación y entrega. La confirmación de pago y sus verificaciones pertenecen al flujo real del gimnasio.</p></div>
+      <div class="demo-surface"><h3>Producto de ejemplo · una unidad</h3><p class="order-state" data-demo-order-state>Sin iniciar</p>
+        <div class="demo-order-actions">
+          <button type="button" class="btn btn-primary" data-demo-order="PENDING" disabled>Crear pedido de ejemplo</button>
+          <button type="button" class="btn btn-secondary" data-demo-order="READY" hidden>Simular preparación</button>
+          <button type="button" class="btn btn-primary" data-demo-order="COLLECTED" hidden>Simular retiro</button>
+          <button type="button" class="btn btn-secondary" data-demo-order="CANCELLED" hidden>Cancelar ejemplo</button>
+        </div><p data-demo-pickup hidden>Referencia de ejemplo: DEMO-RETIRO. No es un comprobante ni un ticket canjeable.</p>
+      </div>
+    </section>
+    <footer class="demo-next"><h2>¿Cómo encaja en tu negocio?</h2><p>Compara los planes y solicita una evaluación. La afiliación formal conserva la revisión de empresa y la activación del contacto.</p>
+      <div><a class="btn btn-primary" href="/unete">Solicitar evaluación <span aria-hidden="true">↗</span></a><a class="btn btn-secondary" href="/#planes">Comparar planes</a></div></footer>
+  </section>
+</BaseLayout>
+<script>
+  import { DEMO_BUSINESSES, createDemoWorkspace, reserveDemoClass, cancelDemoReservation, advanceDemoOrder } from '../core/models/DemoWorkspace';
+  import type { DemoWorkspace } from '../core/models/DemoWorkspace';
+  const root = document.querySelector<HTMLElement>('[data-demo-workspace]');
+  if (root) {
+    let state = createDemoWorkspace();
+    const business = root.querySelector<HTMLSelectElement>('#demo-business')!;
+    const search = root.querySelector<HTMLInputElement>('#demo-search')!;
+    const memberList = root.querySelector<HTMLUListElement>('[data-demo-member-list]')!;
+    const reservations = root.querySelector<HTMLUListElement>('[data-demo-reservations]')!;
+    const participant = root.querySelector<HTMLSelectElement>('#demo-participant')!;
+    const orderLabels = { EMPTY: 'Sin iniciar', PENDING: 'Pendiente de ejemplo', READY: 'Listo para retiro de ejemplo', COLLECTED: 'Retirado de ejemplo', CANCELLED: 'Cancelado de ejemplo' };
+    function render() {
+      root!.querySelector('[data-demo-notice]')!.textContent = state.notice;
+      root!.querySelector('[data-demo-members]')!.textContent = String(state.members.length);
+      root!.querySelector('[data-demo-count]')!.textContent = `${state.reservations.length} / ${state.capacity}`;
+      root!.querySelector('[data-demo-order-summary]')!.textContent = orderLabels[state.order];
+      root!.querySelector('[data-demo-order-state]')!.textContent = orderLabels[state.order];
+      root!.querySelector('[data-demo-activity]')!.textContent = DEMO_BUSINESSES.find(type => type.code === state.businessCode)!.activity;
+      root!.querySelector('[data-demo-capacity]')!.textContent = `${state.reservations.length} de ${state.capacity} cupos de ejemplo ocupados. ${state.waitingList.length} en espera.`;
+      const filtered = state.members.filter(member => member.name.toLocaleLowerCase('es').includes(search.value.trim().toLocaleLowerCase('es')));
+      memberList.replaceChildren();
+      for (const member of filtered) {
+        const row = document.createElement('li'), name = document.createElement('strong'), status = document.createElement('span');
+        name.textContent = member.name; status.textContent = member.membership; row.append(name, status); memberList.append(row);
+      }
+      root!.querySelector<HTMLElement>('[data-demo-no-members]')!.hidden = filtered.length > 0;
+      reservations.replaceChildren();
+      for (const member of state.members.filter(item => state.reservations.includes(item.id) || state.waitingList.includes(item.id))) {
+        const row = document.createElement('li'), label = document.createElement('span'), cancel = document.createElement('button');
+        label.textContent = `${member.name} · ${state.reservations.includes(member.id) ? 'Con reserva' : 'En espera'}`;
+        cancel.type = 'button'; cancel.className = 'btn btn-secondary'; cancel.textContent = 'Quitar'; cancel.setAttribute('aria-label', `Quitar a ${member.name}`);
+        cancel.addEventListener('click', () => { state = cancelDemoReservation(state, member.id); render(); });
+        row.append(label, cancel); reservations.append(row);
+      }
+      for (const button of root!.querySelectorAll<HTMLButtonElement>('[data-demo-order]')) {
+        const next = button.dataset.demoOrder;
+        button.hidden = next === 'PENDING' ? !['EMPTY', 'CANCELLED'].includes(state.order)
+          : next === 'READY' || next === 'CANCELLED' ? state.order !== 'PENDING' : state.order !== 'READY';
+        button.disabled = false;
+      }
+      root!.querySelector<HTMLElement>('[data-demo-pickup]')!.hidden = !['READY', 'COLLECTED'].includes(state.order);
+      root!.querySelector<HTMLButtonElement>('[data-demo-reserve]')!.disabled = false;
+    }
+    function reset() { state = createDemoWorkspace(business.value); search.value = ''; participant.value = 'sample-1'; render(); }
+    business.addEventListener('change', reset); root.querySelector('[data-demo-reset]')!.addEventListener('click', reset);
+    search.addEventListener('input', render);
+    root.querySelector('form')!.addEventListener('submit', event => { event.preventDefault(); state = reserveDemoClass(state, participant.value); render(); });
+    for (const button of root.querySelectorAll<HTMLButtonElement>('[data-demo-order]')) {
+      button.addEventListener('click', () => { state = advanceDemoOrder(state, button.dataset.demoOrder as DemoWorkspace['order']); render(); });
+    }
+    render();
+  }
+</script>
+<style>
+  .demo-page { padding-block: 4rem 5rem; }
+  .demo-intro { max-width: 49rem; margin-bottom: 2.5rem; }
+  h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); line-height: 1.05; letter-spacing: -.035em; margin-block: 1rem 1.5rem; text-wrap: balance; }
+  .demo-intro > p { max-width: 65ch; color: var(--text-secondary); }
+  .demo-intro .demo-disclosure { margin-top: 1rem; font-size: .9rem; }
+  .demo-toolbar { display: flex; align-items: end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  label { display: grid; gap: .5rem; font-size: .95rem; }
+  select, input { width: 100%; min-height: 2.75rem; padding: .7rem .85rem; color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-sm); font: inherit; }
+  .demo-notice { padding-block: 1.25rem; min-height: 4rem; color: var(--text-secondary); }
+  .demo-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--border-color); gap: 2rem; padding-block: 1.5rem; }
+  .demo-summary div { display: grid; gap: .4rem; }.demo-summary span { color: var(--text-secondary); font-size: .9rem; }.demo-summary strong { font-size: clamp(1.15rem, 2vw, 1.7rem); overflow-wrap: anywhere; }
+  .demo-sections { display: flex; gap: 1.5rem; flex-wrap: wrap; margin-block: 1.5rem 3rem; }.demo-sections a { padding-block: .6rem; }
+  .demo-area { display: grid; grid-template-columns: 1fr 1.25fr; gap: 3rem; padding-block: 2rem 3rem; scroll-margin-top: 6rem; border-bottom: 1px solid var(--border-color); }
+  h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -.025em; margin-block: .7rem 1rem; line-height: 1.2; }h3 { margin-bottom: 1rem; }
+  .demo-area p { color: var(--text-secondary); max-width: 60ch; }
+  .demo-surface { background: var(--bg-surface); padding: clamp(1rem, 3vw, 1.75rem); border-radius: var(--radius-md); min-width: 0; }
+  .demo-member-list, .demo-reservations { list-style: none; margin-top: 1rem; }.demo-member-list > :global(li) { display: grid; gap: .3rem; border-bottom: 1px solid var(--border-color); padding-block: 1rem; }.demo-member-list :global(span) { color: var(--text-secondary); font-size: .9rem; }
+  form { display: grid; gap: 1rem; margin-top: 1.5rem; }.demo-reservations > :global(li) { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: .75rem; border-bottom: 1px solid var(--border-color); }.demo-reservations :global(.btn) { padding: .55rem .8rem; }
+  .btn { gap: .65rem; white-space: normal; }.demo-order-actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-block: 1.5rem; }.order-state { font-weight: 600; }
+  .demo-next { max-width: 50rem; padding-top: 3rem; }.demo-next p { color: var(--text-secondary); }.demo-next > div { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 1.5rem; }
+  [hidden] { display: none; }
+  @media (max-width: 700px) { .demo-page { padding-top: 2rem; }.demo-summary { grid-template-columns: 1fr; gap: 1rem; }.demo-area { grid-template-columns: 1fr; gap: 1.5rem; }.demo-reservations > :global(li) { align-items: start; }.demo-summary div { grid-template-columns: 1fr 1fr; gap: 1rem; }.demo-toolbar label { width: 100%; } }
+</style>
